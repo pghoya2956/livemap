@@ -80,6 +80,8 @@ export interface OverviewWork {
   ledger: { work: string; owner: string; note: string; task: string | null; repo?: string }[];
   decisions: { title: string; status: 'current' | 'proposed'; repo?: string }[];
 }
+/** 2.4.0 위쪽 메뉴의 바깥 링크. 빌드가 설정 nav.links 를 판정해 통과한 것만 싣는다. external 이 참이면 새 탭으로 여는 http(s) 절대 주소이고, 없으면 같은 탭으로 여는 상대 주소다 */
+export interface NavLink { label: string; href: string; external?: true }
 export interface OverviewData {
   generatedAt: string; project: Project; signals: Signals; counts: Counts;
   journeys: Journey[]; roadmapItems: RoadmapItem[]; milestones: Milestone[]; currentMilestone: string | null;
@@ -90,6 +92,8 @@ export interface OverviewData {
   productEmpty?: true;
   /** 2.3.0 productEmpty일 때만 */
   work?: OverviewWork;
+  /** 2.4.0 통과한 바깥 링크가 1개 이상일 때만. 최대 3개 */
+  navLinks?: NavLink[];
   /** 1.0.1 필드(화면은 쓰지 않지만 생성물에 남는다) */
   headDate?: string; line?: string; running?: unknown[]; roadmap?: unknown[]; roadmapDone?: number; roadmapTotal?: number;
   waiting?: unknown[]; tasks?: unknown; areas?: unknown[]; recent?: unknown[]; openQuestions?: unknown;
@@ -164,8 +168,8 @@ export interface FeatureMapProps {
 /** 기능 지도. 레인별 구역에 기능 허브와 단계 표식 경로, 말줄임 HTML 라벨, 함께 바뀐 기능 연결선, 레이어 토글. 부모 높이를 채운다. */
 export declare function FeatureMap(props: FeatureMapProps): ReactElement;
 
-export interface TopBarProps { project: Project; signals: Pick<Signals, 'deploy' | 'deployBehind' | 'warnings'>; generatedAt: string; /** 선택 내비 순번(0 개요 · 1 기능 · 2 구조 · 3 로드맵 · 4 작업 · 5 더보기, -1이면 선택 없음). 2.1.0 에서 「구조」가 2번 자리에 들어가 뒤가 한 칸씩 밀렸다 */ current?: number }
-/** 상단 바: 브랜드, 내비 5, 배포·경고·신선도·제품 주소 알약, 시계. 1279px 이하 두 줄. */
+export interface TopBarProps { project: Project; signals: Pick<Signals, 'deploy' | 'deployBehind' | 'warnings'>; generatedAt: string; /** 선택 내비 순번(0 개요 · 1 기능 · 2 구조 · 3 로드맵 · 4 작업 · 5 더보기, -1이면 선택 없음). 2.1.0 에서 「구조」가 2번 자리에 들어가 뒤가 한 칸씩 밀렸다 */ current?: number; /** 2.4.0 프로젝트가 붙인 바깥 링크. 없으면 엔진 메뉴만 그린다 */ navLinks?: NavLink[] }
+/** 상단 바: 브랜드, 내비 6과 바깥 링크, 배포·경고·신선도·제품 주소 알약, 시계. 1279px 이하에서는 메뉴가 둘째 줄로 내려가고, 바깥 링크가 있으면 메뉴 항목이 통째로 다음 줄로 더 넘어간다. */
 export declare function TopBar(props: TopBarProps): ReactElement;
 
 export interface TickerProps { items: TickerItem[] }

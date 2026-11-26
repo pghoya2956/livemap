@@ -81,6 +81,15 @@ g.issue('warn', '작업 문서', '완료 작업에 닫히지 않은 잔여 질�
 - `subject`·`anchors`·`resolutions`를 빼면 `null`·`[]`·표의 처리 값이 들어간다. 표에 없는 프로젝트 코드는 처리 기본값이 `[]`다.
 - 넷째 인자를 준 문제만 `graph.json`·`data.json` `issues[]`에 `code`·`subject`·`anchors`·`resolutions`(있으면 `judgmentDraft`)가 더해진다.
 
+## 2.4.0 새 코드
+
+위쪽 메뉴의 바깥 링크(`map/config.json`의 `nav.links`) 코드 둘이다. `nav` 키가 없는 프로젝트에서는 나오지 않는다. 둘 다 오류라 `--strict` 승격과 무관하고, 1.2.0 새 코드처럼 6건 이상을 한 줄로 묶지 않으며, 커밋 전 훅(`check --staged`)은 세지 않는다. `subject`는 설정 키다(`{ kind: 'config', id: 'nav' }`, `nav.links`, `nav.links.<순번>`, 순번은 0부터). 문구는 순번과 까닭을 말하고 주소 값을 되풀이하지 않는다. 빌드는 통과한 링크만 `data.json`과 `overview.json`의 `navLinks`에 싣고, 통과한 링크가 없으면 그 키를 만들지 않는다. 판정 규칙은 README 「위쪽 메뉴의 바깥 링크」.
+
+| 코드 | 수준 | 대상 | 처리 | 뜻 |
+|---|---|---|---|---|
+| `nav.link-invalid` | error | 설정 | config | 링크 하나를 받지 않았다. `href`가 `http://`나 `https://`로 시작하는 주소도, `./`나 `../`나 `/`로 시작해 같은 출처에 남는 상대 주소도 아니다(다른 scheme, `//`로 시작하거나 그런 경로로 풀림, 공백이나 제어 문자나 백슬래시, 호스트 앞의 `@`, 상황판 자신을 가리킴, 2048자 초과). 또는 `label`이 비었거나 보이는 글자가 없거나 16칸(전각 2칸, 그 밖 1칸)을 넘거나 제어 문자가 있다. `nav`가 객체가 아니거나 `nav.links`가 배열이 아니거나 항목이 객체가 아닐 때도 이 코드다. 문구는 걸린 글자의 자리와 코드 포인트를 적는다. 그 링크는 그리지 않는다 |
+| `nav.links-too-many` | error | 설정 | config | 통과한 링크가 3개를 넘는다. 앞의 셋만 그린다. 거부된 링크는 세지 않는다 |
+
 ## 2.2.0 새 코드
 
 여러 저장소 워크스페이스(상위 `map/config.json`의 `workspace` 키)의 코드 여덟이다. `workspace` 키가 없는 프로젝트에서는 나오지 않는다. `subject`는 저장소(`{ kind: 'repo', id: <표식의 path, 상위는 "."> }`)이거나 설정 키(`{ kind: 'config', id: 'workspace.repos' }`)다. 저장소 어긋남 넷은 표식 파일을 관리하는 하네스 스킬의 점검 스크립트와 같은 기준으로 판정하고, 그 스크립트처럼 경고로만 낸다. `repos.` 접두는 `--strict`에서도 오류로 오르지 않는다. 표식 파일을 읽지 못하면 워크스페이스가 서지 않으므로 오류다. 자식 저장소의 문제는 자식 `check`가 맡고 상위 `check`를 막지 않는다. 그래서 자식 빌드 실패는 `adapter.failed`가 아니라 경고이고, 어댑터 목록에는 `repo:<path>`가 `partial`로 남는다. 엔진은 어긋남을 고치지 않는다. 할 일은 문구 끝에 적는다.
@@ -118,7 +127,7 @@ g.issue('warn', '작업 문서', '완료 작업에 닫히지 않은 잔여 질�
 | `architecture.graph-missing` | warn | 설정 | config | 설정 `architecture.graph`(기본 `graphify-out/graph.json`)의 Graphify 그래프 파일이 없다. `graphify` 어댑터는 `partial`로 보고하고 빌드 종료 코드는 0이다. 다리 단계는 새 다리 없이 기존 사슬만 세고, 화면은 부품과 기존 사슬 두 층까지 그린다. 프로젝트 루트에서 `uvx --from "graphifyy[sql]" graphify update .` 을 돌려 만든다 |
 | `architecture.skill-stale` | warn | 설정 | source | 커밋된 스킬 사본(`architecture.skillFile`)이 없거나 frontmatter 다음 본문이 지금 생성물 `map/.out/architecture.md`와 다르다(생성 시각은 비교에서 뺀다). `livemap build` 뒤 사본을 커밋한다. 사본이 스테이징되면 `--staged`가 오류로 센다 |
 | `architecture.out-too-long` | warn | 설정 | config | `map/.out/architecture.md`가 상한(`architecture.outLimit`, 기본 8,000바이트)을 넘었다. `sequenceDiagrams`가 `"fit"`이면 상한 안에서 기능별 sequenceDiagram을 줄인 뒤에도 넘은 것이다 |
-| `budget.nav-items-low` | warn | 설정 | config | `budget.navItems`가 엔진 내비 수(`src/check.mjs`의 `NAV_ITEMS`)보다 작다. 예산 검사가 실패하기 전에 까닭을 보인다. `--strict`에서도 경고다 |
+| `budget.nav-items-low` | warn | 설정 | config | `budget.navItems`가 엔진 내비 수(`src/check.mjs`의 `NAV_ITEMS`)보다 작다. 2.4.0부터는 엔진 내비 수에 그리는 바깥 링크 수(`nav.links` 가운데 통과한 것, 3개까지)를 더한 값이 문턱이다. 예산 검사가 실패하기 전에 까닭을 보인다. `--strict`에서도 경고다 |
 
 ## 1.2.0 새 코드
 

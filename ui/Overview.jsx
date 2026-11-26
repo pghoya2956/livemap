@@ -83,7 +83,7 @@ export function Overview({ data: d, captureBase, current = 0 }) {
   const slot = (i) => panel[slots[i]]();
   return (
     <div className="screen" data-screen="overview">
-      <TopBar project={d.project} signals={d.signals} generatedAt={d.generatedAt} current={current} />
+      <TopBar project={d.project} signals={d.signals} generatedAt={d.generatedAt} current={current} navLinks={d.navLinks} />
       <Ticker items={tickerItems(d)} />
       <main className={d.productEmpty ? 'grid work' : 'grid'}>
         <div className="col l">

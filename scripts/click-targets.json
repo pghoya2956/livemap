@@ -33,7 +33,8 @@
     { "pattern": "#/no-such-route", "screen": "overview", "check": "개요로 렌더, 내비 선택 없음, 콘솔 오류 0" }
   ],
   "overview": [
-    { "name": "상단 바 내비", "selector": ".nav a", "kind": "route", "expect": { "hrefs": ["#/overview", "#/journeys", "#/architecture", "#/roadmap", "#/tasks", "#/more"], "ariaCurrent": "#/overview" }, "source": "spec" },
+    { "name": "상단 바 내비", "selector": ".nav a:not(.ext)", "kind": "route", "expect": { "hrefs": ["#/overview", "#/journeys", "#/architecture", "#/roadmap", "#/tasks", "#/more"], "ariaCurrent": "#/overview" }, "source": "spec" },
+    { "name": "상단 바 바깥 링크", "selector": ".nav a.ext", "kind": "external", "expect": { "linksFrom": "navLinks", "rel": "noopener noreferrer" }, "source": "spec" },
     { "name": "호스트 알약", "selector": "a.pill[target=_blank]", "kind": "external", "expect": { "hostFrom": "project.host", "rel": "noopener noreferrer" }, "source": "spec", "optional": true },
     { "name": "전광판 정지·재생", "selector": ".ticker .pause", "kind": "inplace", "expect": { "ariaPressedToggles": true, "stopsAnimation": ".ticker" }, "source": "spec" },
     { "name": "패널 머리 외 n", "selector": ".ph a.more", "kind": "route", "expect": { "hrefIn": ["#/roadmap", "#/more/changes", "#/journeys", "#/more/repos", "#/tasks", "#/more/decisions"] }, "source": "spec", "optional": true },
@@ -69,7 +70,8 @@
       "hash": "#/architecture",
       "when": "architecture >= 1",
       "targets": [
-        { "name": "구조 상단 바 내비", "selector": ".nav a", "kind": "route", "expect": { "hrefs": ["#/overview", "#/journeys", "#/architecture", "#/roadmap", "#/tasks", "#/more"], "ariaCurrent": "#/architecture" }, "source": "spec" },
+        { "name": "구조 상단 바 내비", "selector": ".nav a:not(.ext)", "kind": "route", "expect": { "hrefs": ["#/overview", "#/journeys", "#/architecture", "#/roadmap", "#/tasks", "#/more"], "ariaCurrent": "#/architecture" }, "source": "spec" },
+        { "name": "구조 상단 바 바깥 링크", "selector": ".nav a.ext", "kind": "external", "expect": { "linksFrom": "navLinks", "rel": "noopener noreferrer" }, "source": "spec" },
         { "name": "구조 호스트 알약", "selector": "a.pill[target=_blank]", "kind": "external", "expect": { "hostFrom": "project.host", "rel": "noopener noreferrer" }, "source": "spec", "optional": true },
         { "name": "시스템 그림 부품 상자", "selector": ".am-sys .am-part", "kind": "inplace", "expect": { "setsFocus": "part:<container>", "hashPattern": "#/architecture/part%3A<part>", "keys": ["Enter", " "], "scrollYUnchanged": true }, "source": "spec" },
         { "name": "묶음 개요 묶음 상자", "hash": "#/architecture?split=code", "selector": ".am-comm .am-cbox", "kind": "inplace", "expect": { "setsFocus": "community:<id>", "hashPattern": "#/architecture/community%3A<community>", "keys": ["Enter", " "], "highlightsTouchingEdges": ".am-comm .am-edge.on", "scrollYUnchanged": true }, "source": "spec", "optional": true, "when": "communities >= 1" },
@@ -92,7 +94,8 @@
       "hash": "#/tasks",
       "when": "repos >= 1",
       "targets": [
-        { "name": "작업 상단 바 내비", "selector": ".nav a", "kind": "route", "expect": { "hrefs": ["#/overview", "#/journeys", "#/architecture", "#/roadmap", "#/tasks", "#/more"], "ariaCurrent": "#/tasks" }, "source": "spec" },
+        { "name": "작업 상단 바 내비", "selector": ".nav a:not(.ext)", "kind": "route", "expect": { "hrefs": ["#/overview", "#/journeys", "#/architecture", "#/roadmap", "#/tasks", "#/more"], "ariaCurrent": "#/tasks" }, "source": "spec" },
+        { "name": "작업 상단 바 바깥 링크", "selector": ".nav a.ext", "kind": "external", "expect": { "linksFrom": "navLinks", "rel": "noopener noreferrer" }, "source": "spec" },
         { "name": "작업 호스트 알약", "selector": "a.pill[target=_blank]", "kind": "external", "expect": { "hostFrom": "project.host", "rel": "noopener noreferrer" }, "source": "spec", "optional": true },
         { "name": "작업 상태 필터 칩", "selector": ".tk-filter button.chip", "kind": "inplace", "expect": { "ariaPressed": true }, "source": "spec" },
         { "name": "작업 저장소 필터 칩", "selector": ".tk-repos button.chip", "kind": "inplace", "expect": { "ariaPressed": true }, "source": "spec" },
@@ -103,7 +106,8 @@
       "hash": "#/roadmap",
       "when": "roadmapItems >= 1",
       "targets": [
-        { "name": "로드맵 상단 바 내비", "selector": ".nav a", "kind": "route", "expect": { "hrefs": ["#/overview", "#/journeys", "#/architecture", "#/roadmap", "#/tasks", "#/more"], "ariaCurrent": "#/roadmap" }, "source": "spec" },
+        { "name": "로드맵 상단 바 내비", "selector": ".nav a:not(.ext)", "kind": "route", "expect": { "hrefs": ["#/overview", "#/journeys", "#/architecture", "#/roadmap", "#/tasks", "#/more"], "ariaCurrent": "#/roadmap" }, "source": "spec" },
+        { "name": "로드맵 상단 바 바깥 링크", "selector": ".nav a.ext", "kind": "external", "expect": { "linksFrom": "navLinks", "rel": "noopener noreferrer" }, "source": "spec" },
         { "name": "로드맵 호스트 알약", "selector": "a.pill[target=_blank]", "kind": "external", "expect": { "hostFrom": "project.host", "rel": "noopener noreferrer" }, "source": "spec", "optional": true },
         { "name": "로드맵 상태 필터 칩", "selector": ".rm-filter button.chip", "kind": "inplace", "expect": { "ariaPressed": true }, "source": "spec" },
         { "name": "트리 잠긴 항목 흐리게", "selector": "button.rt-lockdim", "kind": "inplace", "expect": { "ariaPressedToggles": true }, "source": "spec" },

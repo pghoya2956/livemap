@@ -10,7 +10,7 @@ export { kst };
 export function Screen({ ov, screen, nav, title, sub, children }) {
   return (
     <div className="screen" data-screen={screen}>
-      <TopBar project={ov.project} signals={ov.signals} generatedAt={ov.generatedAt} current={nav} />
+      <TopBar project={ov.project} signals={ov.signals} generatedAt={ov.generatedAt} current={nav} navLinks={ov.navLinks} />
       <main className="page">
         <div className="page-hd"><h1>{title}</h1>{sub != null && <span className="sub">{sub}</span>}</div>
         {children}

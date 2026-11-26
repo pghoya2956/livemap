@@ -228,6 +228,70 @@ JS
 spread_bars() { node "$T/spread-bars.mjs" "$CRAWL" http://127.0.0.1:4195/map/; }
 soft "빈 제품 축: 저장소 7개 합성본 분포 막대" spread_bars
 
+# 바깥 링크(2.4.0): mini 사본의 설정에 nav.links 셋(상대 둘, 바깥 하나)을 달고 budget.navItems 를 9 로 올린다.
+# 예산(바깥 링크 절 포함)과 클릭 경로(표의 「상단 바 바깥 링크」 행)가 통과하는지 본다.
+# 같은 export 의 자료 시각만 20시간 전으로 돌린 사본에서 예산의 바깥 링크 절을 한 번 더 잰다. 신선도 알약이 넓어진 묵은 자료에서도 판정이 같아야 한다(검사가 시각을 자료에 맞춰 고정한다).
+# 이어 export 의 overview.json 에 긴 프로젝트 이름과 알약, 새 탭 링크 둘을 합성해 정적으로 띄우고 1440×900 에서 메뉴 여덟 항목이 한 줄인지 본다.
+# 자리가 모자라면 메뉴 글자가 꺾이지 않고 프로젝트 이름이 말줄임으로 줄어야 한다(.top.has-ext 규칙). 이름이 일부 남고 가로로 넘치지 않는 구간에 합성본을 둔다
+step "바깥 링크: mini 사본에 링크 셋"
+cp -R "$T/p" "$T/pn" && cd "$T/pn"
+node -e '
+const fs = require("fs"), f = "map/config.json", c = JSON.parse(fs.readFileSync(f, "utf8"));
+c.nav = { links: [{ label: "핸드북", href: "./handbook/" }, { label: "대시보드", href: "../dashboard/" }, { label: "문서", href: "https://docs.example.invalid/" }] };
+c.budget.navItems = 9;
+fs.writeFileSync(f, JSON.stringify(c, null, 2));'
+"$L" build >/dev/null
+node -e 'const l = JSON.parse(require("fs").readFileSync("map/.out/overview.json", "utf8")).navLinks; process.exit(l && l.length === 3 && l[2].external === true && !("external" in l[0]) ? 0 : 1)'
+pn_budget() { (cd "$T/pn" && npx --no playwright test --config "$CFG"); }
+soft "바깥 링크: 예산(serve)" pn_budget
+bg_serve "$T/pn" 4192
+pn_crawl() { node "$CRAWL" --url http://127.0.0.1:4192/map/ --targets "$TARGETS"; }
+soft "바깥 링크: 클릭 경로" pn_crawl
+"$L" export "$T/pn-site" >/dev/null
+cp -R "$T/pn-site" "$T/pn-old"
+node -e '
+const fs = require("fs"), at = new Date(Date.now() - 20 * 3600 * 1000).toISOString();
+for (const f of process.argv.slice(1)) { const o = JSON.parse(fs.readFileSync(f, "utf8")); o.generatedAt = at; fs.writeFileSync(f, JSON.stringify(o)); }' "$T/pn-old/data/overview.json" "$T/pn-old/data/data.json"
+pn_budget_old() { (cd "$T/pn" && LIVEMAP_BUDGET_STATIC="$T/pn-old" npx --no playwright test --config "$CFG" -g 바깥); }
+soft "바깥 링크: 20시간 묵은 정적 자료의 예산 절" pn_budget_old
+node -e '
+const fs = require("fs"), f = process.argv[1], o = JSON.parse(fs.readFileSync(f, "utf8"));
+o.project = { name: "Customer Portal Platform", tagline: "고객 포털과 운영 도구", host: "https://customer-portal.internal.example.com" };
+o.signals.deploy = "ok";
+o.navLinks = ["가", "나"].map((ch, i) => ({ label: ch.repeat(4), href: "https://docs" + i + ".example.invalid/", external: true }));
+fs.writeFileSync(f, JSON.stringify(o));' "$T/pn-site/data/overview.json"
+bg_serve "$T/pn" 4193 --static "$T/pn-site"
+cat > "$T/nav-one-line.mjs" <<'JS'
+// 좁은 위쪽 바: 메뉴 항목(엔진 여섯 + 바깥 둘)의 글자가 꺾이지 않고 한 줄이며, 프로젝트 이름이 말줄임으로 줄되 일부는 남고, 페이지가 가로로 넘치지 않는지 본다.
+// 옛 규칙(메뉴가 줄어드는 flex)에서는 같은 자료에서 여덟 항목이 모두 세 줄로 꺾인다
+const [crawl, url] = process.argv.slice(2);
+const { launchBrowser, fetchJson } = await import(crawl);
+await fetchJson(`${url}data/overview.json`);
+const browser = await launchBrowser(url);
+let ok = false;
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${url}#/overview`);
+  await page.waitForSelector('.top.has-ext .nav a.ext', { timeout: 15000 });
+  await page.evaluate(() => document.fonts.ready);
+  const r = await page.evaluate(() => {
+    // 자리가 모자라 글자가 꺾이면 모든 항목이 똑같이 두 줄이 된다. 항목끼리 비교하지 않고 한 줄 높이(줄 높이 + 위아래 여백)와 견준다
+    const items = [...document.querySelectorAll('.nav a')].map((a) => {
+      const cs = getComputedStyle(a), b = a.getBoundingClientRect();
+      const line = (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.45) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      return { top: Math.round(b.top), wrapped: b.height > line + 1 };
+    });
+    const name = document.querySelector('.brand b');
+    return { items: items.length, wrapped: items.filter((i) => i.wrapped).length, rows: new Set(items.map((i) => i.top)).size, nameCut: name.scrollWidth - name.clientWidth, nameShown: name.clientWidth, over: document.documentElement.scrollWidth - window.innerWidth };
+  });
+  console.log(`메뉴 항목 ${r.items}, 꺾인 항목 ${r.wrapped}, 줄 ${r.rows}, 이름 잘림 ${r.nameCut}px(남은 폭 ${r.nameShown}px), 가로 넘침 ${r.over}px`);
+  ok = r.items === 8 && r.wrapped === 0 && r.rows === 1 && r.nameCut > 0 && r.nameShown >= 40 && r.over <= 0;
+} finally { await browser.close(); }
+process.exit(ok ? 0 : 1);
+JS
+pn_tight() { node "$T/nav-one-line.mjs" "$CRAWL" http://127.0.0.1:4193/map/; }
+soft "바깥 링크: 좁은 위쪽 바 합성본 메뉴 한 줄" pn_tight
+
 step "init 두 번(두 번째 무변경)"
 mkdir "$T/e" && cd "$T/e" && npm init -y >/dev/null && npm i --no-save --no-audit --no-fund "$TGZ" >/dev/null
 snap() { find . -path ./node_modules -prune -o -type f -print | sort | while IFS= read -r f; do shasum "$f"; done; }
