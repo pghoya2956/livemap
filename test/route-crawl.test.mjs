@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from '../src/cli.mjs';
 import { execFileSync } from 'node:child_process';
 import { serve, DATA_FILES, OPTIONAL_DATA_FILES } from '../src/serve.mjs';
-import { launchBrowser, openCrawlContext, fetchJson, buildRouteIndex, visitHash, checkOverviewTarget, KNOWN_EXPECT, whenHolds, whenFacts, openScreen, repoChipPick, rowsAllRepo } from '../scripts/route-crawl.mjs';
+import { launchBrowser, openCrawlContext, fetchJson, buildRouteIndex, visitHash, checkOverviewTarget, KNOWN_EXPECT, whenHolds, whenFacts, openScreen, repoChipPick, rowsAllRepo, navLinksMatch } from '../scripts/route-crawl.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const TARGETS = join(HERE, '..', 'scripts', 'click-targets.json');
@@ -142,4 +142,70 @@ test('빈 축 SC-6 when 사실: productEmpty 는 개요 자료에 있으면 1, �
   assert.equal(whenFacts(served, data).productEmpty, 0);
   assert.equal(whenHolds('productEmpty == 1', whenFacts(served, data)), false);
   assert.equal(whenHolds('productEmpty == 1', whenFacts({ ...served, productEmpty: true }, data)), true);
+});
+
+// ---- 바깥 링크(2.4.0): 표의 linksFrom 기대는 화면의 a.ext 전부를 자료의 navLinks 와 순서대로 대조한다 ----
+test('바깥 링크 linksFrom 판정: 주소와 순서가 자료와 같고, external 은 새 탭과 rel, 상대 주소는 target 없음, 글자는 라벨, aria-current 없음', () => {
+  const want = [{ label: '핸드북', href: './handbook/' }, { label: '문서', href: 'https://docs.example.invalid/', external: true }];
+  const got = [{ href: './handbook/', target: null, rel: null, text: '핸드북', current: null }, { href: 'https://docs.example.invalid/', target: '_blank', rel: 'noopener noreferrer', text: '문서 ↗', current: null }];
+  const rel = ['noopener', 'noreferrer'];
+  const ALL = { links: true, target: true, rel: true, labels: true, current: true };
+  assert.deepEqual(navLinksMatch(want, got, rel), ALL);
+  // 글자가 자료의 라벨과 다르면 실패: 라벨이 서로 바뀜, 새 탭 링크에 ↗ 없음, 상대 링크에 ↗ 있음
+  assert.equal(navLinksMatch(want, [{ ...got[0], text: '문서' }, { ...got[1], text: '핸드북 ↗' }], rel).labels, false);
+  assert.equal(navLinksMatch(want, [got[0], { ...got[1], text: '문서' }], rel).labels, false);
+  assert.equal(navLinksMatch(want, [{ ...got[0], text: '핸드북 ↗' }, got[1]], rel).labels, false);
+  // 바깥 링크는 화면(라우트)이 아니라 aria-current 를 달지 않는다
+  assert.equal(navLinksMatch(want, [{ ...got[0], current: 'page' }, got[1]], rel).current, false);
+  // 순서가 바뀌거나 수가 다르면 주소 대조부터 실패한다
+  assert.equal(navLinksMatch(want, [got[1], got[0]], rel).links, false);
+  assert.equal(navLinksMatch(want, [got[0]], rel).links, false);
+  assert.equal(navLinksMatch(want, [...got, got[0]], rel).links, false);
+  // 상대 주소에 새 탭이 붙거나 바깥 주소에 새 탭이 없으면 실패
+  assert.equal(navLinksMatch(want, [{ ...got[0], target: '_blank' }, got[1]], rel).target, false);
+  assert.equal(navLinksMatch(want, [got[0], { ...got[1], target: null }], rel).target, false);
+  // 바깥 주소의 rel 에 토큰이 빠지면 실패. 상대 주소의 rel 은 보지 않는다
+  assert.equal(navLinksMatch(want, [got[0], { ...got[1], rel: 'noopener' }], rel).rel, false);
+  assert.deepEqual(navLinksMatch(want, got), ALL);
+  // 자료에 목록이 없는데 화면에 링크가 있으면 실패
+  assert.equal(navLinksMatch(undefined, got, rel).links, false);
+  assert.deepEqual(navLinksMatch(undefined, [], rel), ALL);
+});
+
+test('바깥 링크 표 행: 화면 표 넷(개요, 구조, 작업, 로드맵)에 하나씩 있고 when 과 optional 없이 양쪽을 본다. 내비 행은 엔진 메뉴만 고른다', () => {
+  const tables = [targets.overview, ...Object.values(targets.screens).map((x) => x.targets)];
+  assert.equal(tables.length, 4);
+  for (const rows of tables) {
+    assert.equal(rows.filter((t) => t.selector === '.nav a.ext' && t.kind === 'external' && t.expect.linksFrom === 'navLinks' && !t.when && !t.optional).length, 1);
+    assert.equal(rows.filter((t) => t.selector === '.nav a:not(.ext)' && t.expect.hrefs?.length === 6).length, 1);
+    assert.equal(rows.some((t) => t.selector === '.nav a'), false);
+  }
+});
+
+test('바깥 링크 행 판정: 자료와 화면 둘 다 없으면 건너뛰고, 한쪽에만 있으면 실패, 둘이 같으면 통과', async () => {
+  const row = targets.overview.find((t) => t.name === '상단 바 바깥 링크');
+  assert.ok(row, '표에 그 행이 있어야 한다');
+  const opts = { base, overviewOnly: false, budgetSel: targets.clickBudget[0] };
+  const links = [{ label: '핸드북', href: './handbook/' }, { label: '문서', href: 'https://docs.example.invalid/', external: true }];
+  assert.equal('navLinks' in served, false);
+  // 링크 없는 mini: 자료에도 화면에도 없다
+  const none = await checkOverviewTarget(page, log, ctx, row, { ...opts, served });
+  assert.deepEqual([none.pass, none.skipped, none.count], [null, '바깥 링크 없음', 0]);
+  // 자료에는 있는데 화면에 없다
+  const dataOnly = await checkOverviewTarget(page, log, ctx, row, { ...opts, served: { ...served, navLinks: links } });
+  assert.deepEqual([dataOnly.pass, dataOnly.checks.links], [false, false], JSON.stringify(dataOnly));
+  // 화면이 받는 자료에만 링크를 넣는다. 화면에는 서는데 크롤러의 기준 자료에는 없으면 실패하고, 기준 자료에도 있으면 통과한다
+  const patch = async (route) => { const res = await route.fetch(); await route.fulfill({ response: res, json: { ...(await res.json()), navLinks: links } }); };
+  await page.route('**/data/overview.json', patch);
+  try {
+    const screenOnly = await checkOverviewTarget(page, log, ctx, row, { ...opts, served });
+    assert.deepEqual([screenOnly.pass, screenOnly.count, screenOnly.checks.links], [false, 2, false], JSON.stringify(screenOnly));
+    const both = await checkOverviewTarget(page, log, ctx, row, { ...opts, served: { ...served, navLinks: links } });
+    assert.equal(both.pass, true, JSON.stringify(both));
+    assert.deepEqual(both.checks, { links: true, target: true, rel: true, labels: true, current: true });
+    assert.deepEqual(both.attrs.map((a) => [a.href, a.target, a.text]), [['./handbook/', null, '핸드북'], ['https://docs.example.invalid/', '_blank', '문서 ↗']]);
+    // 자료의 순서가 화면과 다르면 실패
+    const swapped = await checkOverviewTarget(page, log, ctx, row, { ...opts, served: { ...served, navLinks: [links[1], links[0]] } });
+    assert.equal(swapped.pass, false);
+  } finally { await page.unroute('**/data/overview.json', patch); }
 });

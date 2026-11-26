@@ -1,9 +1,10 @@
 // 화면 예산 검사: 첫 화면(개요)이 단순함 규칙을 지키는지 잰다. 어기면 CI가 실패한다.
 //   CSP 아래 오류 0(바탕 --bg) · 1440×900에서 스크롤 없음 · 패널 8 이하 · 목록 묶음마다 6행 이하 · 기능 지도 12행 이하
-//   · 내비 5가 모두 보임 · #root 글자에 시스템 식별자 0 · 기능 지도 선택 → a.open → 단계 카드 → 단계 상세 3번 안
+//   · 내비(엔진 메뉴 6 + 설정한 바깥 링크)가 예산 안이고 모두 보임 · #root 글자에 시스템 식별자 0 · 기능 지도 선택 → a.open → 단계 카드 → 단계 상세 3번 안
 //   · 패널 숨은 스크롤 0 · 모션 줄임에서 애니메이션 0 · 범례 상태 모양 4종 구분 · 모션 줄임 스크린샷
 // 임계값은 map/config.json의 budget(viewport·maxPanels·maxRowsPerPanel·navItems)이다.
 // 1.3.0: 로드맵 화면 절(-g 로드맵)과 캡처 패널 절(-g 캡처)을 더한다. 로드맵은 개요 임계값을 물려받지 않고 개수 상한 없이 성질만 잰다.
+// 2.4.0: 바깥 링크 절(-g 바깥). 설정 nav.links 로 링크를 붙인 프로젝트에서만 잰다(overview.json 에 navLinks 가 없으면 skip).
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -52,6 +53,43 @@ test('패널·행·내비 수가 예산 안이고 내비가 모두 보인다', a
   }
   const matrix = page.locator('.panel[data-budget="matrix"] .jrow');
   expect(await matrix.count()).toBeLessThanOrEqual(12);
+});
+
+// 바깥 링크(2.4.0): 프로젝트가 설정으로 붙인 링크가 위쪽 바를 깨지 않는지 잰다. 링크가 없는 프로젝트는 건너뛰므로 판 올림만으로 새로 실패하지 않는다.
+// 위쪽 바는 자리가 모자라면 넘치지 않고 프로젝트 이름이 말줄임으로 줄어든다. 그래서 가로 넘침이 아니라 이름이 잘렸는지와 남는 폭을 잰다.
+// 남는 폭은 메뉴 끝과 알약 묶음 사이에서 간격(TOP_GAP)을 뺀 값이고 TOP_SLACK 이상이어야 한다.
+// 신선도 알약은 자료 나이에 따라 폭이 달라진다(「LIVE」 58px, 「20시간 전 자료」 91px). 언제 재도 결과가 같도록 화면의 시각을 자료를 만든 때로 고정해
+// 가장 좁은 「LIVE」로 재고, 배포된 화면에서 그 알약이 33px 까지 넓어지는 몫은 TOP_SLACK 이 맡는다. 묵은 정적 export 를 재도 같은 판정이 나온다
+const TOP_GAP = 28, TOP_SLACK = 40;
+test('바깥 링크가 있어도 위쪽 바 메뉴가 한 줄이고 프로젝트 이름이 잘리지 않는다', async ({ page }) => {
+  const ov = await (await page.request.get('data/overview.json')).json();
+  test.skip(!(ov.navLinks || []).length, '설정한 바깥 링크가 없다');
+  await page.clock.setFixedTime(new Date(ov.generatedAt));
+  await openOverview(page);
+  const m = await page.evaluate(() => {
+    const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+    // 항목마다 글자가 한 줄인지(높이가 줄 높이 + 위아래 여백 이하)와 윗변 위치. 자리가 모자라 글자가 꺾이면 모든 항목이 똑같이 두 줄이 되므로 서로 비교해서는 알 수 없다
+    const items = [...document.querySelectorAll('.nav a')].map((a) => {
+      const cs = getComputedStyle(a), r = a.getBoundingClientRect();
+      const line = (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.45) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      return { top: Math.round(r.top), wrapped: r.height > line + 1 };
+    });
+    const name = document.querySelector('.brand b');
+    return {
+      ext: [...document.querySelectorAll('.nav a.ext')].map((a) => a.getAttribute('href')),
+      wrapped: items.filter((i) => i.wrapped).length, rows: new Set(items.map((i) => i.top)).size, nameCut: name.scrollWidth - name.clientWidth,
+      free: Math.round(box('.top .right').left - box('.nav').right),
+      live: [...document.querySelectorAll('.top .right .pill')].some((p) => p.textContent.trim() === 'LIVE'),
+    };
+  });
+  expect(m.ext, '화면의 바깥 링크 주소').toEqual(ov.navLinks.map((l) => l.href));
+  expect(m.live, '신선도 알약이 LIVE 가 아니다(시각 고정이 듣지 않았다)').toBe(true);
+  // 1279px 이하에서는 위쪽 바가 두 줄이고 메뉴 항목이 다음 줄로 넘어갈 수 있다. 한 줄 배치 폭에서만 잰다
+  test.skip(page.viewportSize().width < 1280, '뷰포트가 한 줄 배치 폭(1280px)보다 좁다');
+  expect(m.wrapped, `글자가 꺾인 메뉴 항목 ${m.wrapped}개`).toBe(0);
+  expect(m.rows, `메뉴가 ${m.rows}줄이다`).toBe(1);
+  expect(m.nameCut, `프로젝트 이름이 ${m.nameCut}px 잘린다. 바깥 링크를 줄이거나 라벨을 줄인다`).toBeLessThanOrEqual(0);
+  expect(m.free, `메뉴와 알약 사이 여유 ${m.free - TOP_GAP}px < ${TOP_SLACK}px. 바깥 링크를 줄이거나 라벨을 줄인다`).toBeGreaterThanOrEqual(TOP_GAP + TOP_SLACK);
 });
 
 test('첫 화면에는 시스템 식별자가 없다', async ({ page }) => {

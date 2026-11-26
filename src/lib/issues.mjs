@@ -115,6 +115,9 @@ export const ISSUE_CODES = {
   'repos.marker-unreadable': code('error', '설정', ['config', 'source']),
   'repos.child-build-failed': code('warn', '저장소', ['config']),
   'repos.child-engine-mismatch': code('warn', '저장소', ['config']),
+  // 2.4.0 위쪽 메뉴의 바깥 링크(docs/issue-codes.md 「2.4.0 새 코드」). 설정 nav.links 를 잘못 적었을 때만 나온다. 둘 다 오류이고 묶음 줄 대상이 아니다
+  'nav.link-invalid': code('error', '설정', ['config']),
+  'nav.links-too-many': code('error', '설정', ['config']),
 };
 export const NEW_CODES = new Set(Object.keys(ISSUE_CODES).filter((c) => ISSUE_CODES[c].isNew));
 

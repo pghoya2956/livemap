@@ -11,8 +11,8 @@ import { visibleCaptures } from '../lib/capture.js';
 
 const roadmapHref = (id) => `#/roadmap/${encodeURIComponent(id)}`;
 
-/** 상단 바. 알약 순서: 배포, 경고, 신선도, 제품 호스트. */
-export function TopBar({ project, signals, generatedAt, current = 0 }) {
+/** 상단 바. 알약 순서: 배포, 경고, 신선도, 제품 호스트. navLinks 는 프로젝트가 설정(nav.links)으로 붙인 바깥 링크(2.4.0)이고 엔진 메뉴 뒤에 선다. */
+export function TopBar({ project, signals, generatedAt, current = 0, navLinks }) {
   const [now, setNow] = React.useState(() => new Date());
   React.useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
   const host = hostOf(project.host);
@@ -20,14 +20,21 @@ export function TopBar({ project, signals, generatedAt, current = 0 }) {
   // 2.1.0 내비 여섯: 개요·기능·구조·로드맵·작업·더보기. 읽는 순서는 "지금 뭐가 동작하나, 무엇으로 되어 있나, 뭘 만들 차례인가, 누가 지금 뭘 하나"다.
   // ui/lib/route.js NAV 와 순서가 같아야 한다(nav 순번이 그 배열의 자리다)
   const nav = [['개요', '#/overview'], ['기능', '#/journeys'], ['구조', '#/architecture'], ['로드맵', '#/roadmap'], ['작업', '#/tasks'], ['더보기', '#/more']];
+  // 바깥 링크(2.4.0): 빌드가 판정을 끝낸 목록이라 주소를 다시 가르지 않는다. external 이면 새 탭이고 아니면 같은 탭이다.
+  // 링크가 있을 때만 has-ext 가 붙고 배치 규칙(메뉴 한 줄, 이름 말줄임)은 그 아래에만 있다. 링크가 없으면 DOM 이 2.3.1 그대로다.
+  // 위쪽 바는 모든 화면에 있어 여기서 던지면 상황판 전체가 빈 화면이 된다. 꼴이 맞는 항목(글자인 label 과 href)만 그린다
+  const links = (Array.isArray(navLinks) ? navLinks : []).filter((l) => l && typeof l.label === 'string' && typeof l.href === 'string');
   return (
-    <header className="top">
+    <header className={links.length ? 'top has-ext' : 'top'}>
       <div className="brand">
         <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15.5" fill="#0C1319" stroke="#1E2A35" /><circle cx="17" cy="17" r="9" fill="none" stroke="#2FD3E6" strokeWidth="1.5" strokeDasharray="40 17" /><circle cx="17" cy="17" r="3.2" fill="#2FD3E6" /></svg>
         <div className="bt"><b><Proj>{String(project.name || '').toUpperCase()}</Proj> MONITOR</b><small>{project.tagline ? <><Proj>{project.tagline}</Proj> · </> : null}제품 상황판</small></div>
       </div>
       <nav className="nav" aria-label="화면">
         {nav.map(([n, href], i) => <a key={n} className={i === current ? 'on' : ''} href={href} aria-current={i === current ? 'page' : undefined}>{n}</a>)}
+        {links.map((l, i) => (l.external
+          ? <a key={`ext-${i}`} className="ext" href={l.href} target="_blank" rel="noopener noreferrer"><Proj>{l.label}</Proj> ↗</a>
+          : <a key={`ext-${i}`} className="ext" href={l.href}><Proj>{l.label}</Proj></a>))}
       </nav>
       <div className="right">
         {signals.deploy === 'ok' && <Pill tone="good" className="deploy"><Dot />배포 최신</Pill>}

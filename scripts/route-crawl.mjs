@@ -374,7 +374,20 @@ export const repoChipPick = (chips) => chips.findIndex((c) => c.repo != null && 
 /** filtersRowsByRepo 행 판정: 칩을 누른 뒤 보이는 행이 하나 이상이고 모두 그 저장소 태그(data-repo-tag)인가 */
 export const rowsAllRepo = (repo, tags) => tags.length > 0 && tags.every((t) => t === repo);
 
-export const KNOWN_EXPECT = new Set(['hrefs', 'ariaCurrent', 'hrefIn', 'pattern', 'patternIn', 'visible', 'hostFrom', 'rel', 'ariaPressedToggles', 'stopsAnimation', 'ariaPressed',
+/** linksFrom(2.4.0) 판정: 화면의 바깥 링크(보이는 요소 전부, 화면 순서)가 자료의 목록과 주소·순서가 같고,
+ *  external 인 링크는 새 탭(rel 토큰 포함)이며 아닌 링크는 target 이 없는가. 글자는 자료의 라벨(새 탭 링크는 뒤에 ↗)과 같고 aria-current 는 없어야 한다.
+ *  주소 꼴은 다시 가르지 않고 자료의 external 만 읽는다. got 은 { href, target, rel, text, current } 목록이다 */
+export function navLinksMatch(want, got, relTokens = []) {
+  const w = Array.isArray(want) ? want : [];
+  const links = got.length === w.length && w.every((l, i) => got[i].href === l.href);
+  const target = links && w.every((l, i) => (l.external ? got[i].target === '_blank' : got[i].target == null));
+  const rel = links && w.every((l, i) => !l.external || relTokens.every((tok) => String(got[i].rel || '').split(/\s+/).includes(tok)));
+  const labels = links && w.every((l, i) => got[i].text === (l.external ? `${l.label} ↗` : l.label));
+  const current = got.every((g) => g.current == null);
+  return { links, target, rel, labels, current };
+}
+
+export const KNOWN_EXPECT = new Set(['hrefs', 'ariaCurrent', 'hrefIn', 'pattern', 'patternIn', 'visible', 'hostFrom', 'rel', 'linksFrom', 'ariaPressedToggles', 'stopsAnimation', 'ariaPressed',
   'filtersRowsByKind', 'filtersRowsByRepo', 'syncsSelection', 'keys', 'hidesLayer', 'dblclickClearsFocus', 'escapeKey', 'switchesCapture', 'stopsRotation', 'switchesDetail', 'togglesDetails', 'cursor', 'title',
   // 2.1.0 「구조」 화면: 누른 뒤 해시·스크롤·강조·목록이 어떻게 바뀌는지 본다
   'setsFocus', 'setsFlow', 'hashPattern', 'queryParam', 'focusUnchanged', 'scrollYUnchanged', 'highlightsTouchingEdges', 'movesFocusUp', 'switchesView', 'growsList', 'defaultOff', 'chipText', 'ariaLabel']);
@@ -423,6 +436,20 @@ export async function checkOverviewTarget(page, log, ctx, t, { base, served, ove
   let idx;
   try { idx = await shownIdx(page, t.selector); } catch (e) { return { ...out, pass: false, reason: `선택자 오류 ${e.message}` }; }
   out.count = idx.length;
+  // 설정으로 붙인 바깥 링크(2.4.0): 자료와 화면을 양쪽에서 본다. 둘 다 없으면 건너뛰고, 한쪽에만 있으면 실패다.
+  // when 으로 건너뛰면 자료에 없는 링크가 화면에 선 경우를 놓치므로 이 행은 when 을 쓰지 않는다.
+  // 보이는 요소 전부를 자료의 목록과 순서대로 대조하고 누르지 않는다(상황판 밖으로 나간다)
+  if (t.kind === 'external' && x.linksFrom) {
+    const want = getPath(served, x.linksFrom) || [];
+    if (!idx.length && !want.length) return { ...out, pass: null, skipped: '바깥 링크 없음' };
+    const got = await page.locator(t.selector).evaluateAll((es) => es.filter((e) => window.__crawl.shown(e)).map((e) => ({
+      href: e.getAttribute('href'), target: e.getAttribute('target'), rel: e.getAttribute('rel'), current: e.getAttribute('aria-current'), text: (e.textContent || '').replace(/\s+/g, ' ').trim(),
+    })));
+    out.attrs = got;
+    out.checks = navLinksMatch(want, got, x.rel ? x.rel.split(/\s+/) : []);
+    out.pass = Object.values(out.checks).every(Boolean) && !unknownKeys.length;
+    return out;
+  }
   if (t.when && !whenHolds(t.when, served)) return { ...out, pass: null, skipped: `조건 불충족(${t.when})` };
   if (!idx.length) return t.optional ? { ...out, pass: null, skipped: '요소 없음(optional)' } : { ...out, pass: false, reason: '요소 없음' };
   const loc = (i) => page.locator(t.selector).nth(i);

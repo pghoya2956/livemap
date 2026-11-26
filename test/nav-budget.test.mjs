@@ -33,6 +33,23 @@ test('SC-19 budget.navItems 가 NAV_ITEMS 보다 작으면 budget.nav-items-low 
   assert.equal(checkProblems(d, {}).filter((p) => p.code === 'budget.nav-items-low').length, 0);
 });
 
+test('바깥 링크(2.4.0): 문턱은 엔진 내비 수 + 그리는 바깥 링크 수이고 문구가 그 합을 말한다. 링크가 없으면 문구가 2.3.1 그대로다', () => {
+  const d = { adapters: [], semantic: { journeys: [] }, summary: { routes: 0, apis: 0, dbFunctions: 0 }, tests: [], tasks: [], decisions: [], roadmap: [], milestones: [], orphans: { screens: [], apis: [], tests: [] }, deploy: null, issues: [] };
+  const low = (cfg) => checkProblems(d, cfg).filter((p) => p.code === 'budget.nav-items-low');
+  const link = (n) => ({ label: `문서 ${n}`, href: `./d${n}/` });
+  assert.equal(low({ budget: { navItems: 5 } })[0].msg, 'budget.nav-items-low: budget.navItems 5 가 엔진 내비 수 6 보다 작음. map/config.json 의 budget.navItems 를 6 으로 올린다');
+  const one = low({ budget: { navItems: 6 }, nav: { links: [link(1)] } });
+  assert.equal(one.length, 1);
+  assert.deepEqual([one[0].level, one[0].subject], ['warn', { kind: 'config', id: 'budget.navItems' }]);
+  assert.equal(one[0].msg, 'budget.nav-items-low: budget.navItems 가 6 인데 엔진 내비 수 6 + 바깥 링크 1 = 7 보다 작음. map/config.json 의 budget.navItems 를 7 이상으로 올린다');
+  assert.equal(low({ budget: { navItems: 7 }, nav: { links: [link(1)] } }).length, 0);
+  // 그리는 수로 센다: 거부된 링크는 빼고, 통과가 셋을 넘어도 셋까지다
+  assert.equal(low({ budget: { navItems: 6 }, nav: { links: [{ label: '나쁨', href: 'javascript:alert(1)' }] } }).length, 0);
+  assert.match(low({ budget: { navItems: 8 }, nav: { links: [link(1), link(2), link(3), link(4)] } })[0].msg, /6 \+ 바깥 링크 3 = 9/);
+  assert.equal(low({ budget: { navItems: 9 }, nav: { links: [link(1), link(2), link(3), link(4)] } }).length, 0);
+  assert.equal(low({ nav: { links: [link(1)] } }).length, 0);
+});
+
 test('SC-19 명령: mini 사본의 navItems 를 5 로 두면 check 에 budget.nav-items-low 한 줄이고 --strict 에서도 경고(종료 코드는 기존 오류 때문에 1)', () => {
   const dir = mkdtempSync(join(tmpdir(), 'livemap nav 예산 검사-'));
   made.push(dir);

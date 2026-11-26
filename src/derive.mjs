@@ -1,6 +1,7 @@
 // 파생: 그래프(코드 사실) + 여정 파일(뜻)을 합쳐 화면이 읽는 뷰 모델을 만든다. 화면은 여기서 만든 것만 그린다.
 import { combineReading, countReadings, readingOf } from './lib/reading.mjs';
 import { DRIFT_CODES } from './workspace.mjs';
+import { navLinks } from './lib/nav-links.mjs';
 const ROADMAP_STATUS = ['완료', '진행', '다음', '대기', '이후'];
 const RANK = { live: 0, partial: 1, mixed: 1, mock: 2, planned: 3, next: 4, static: 5 };
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -363,6 +364,7 @@ export function derive(g, sem, cfg, { captureExists, repos = null }) {
   const plans = taskView.filter((t) => t.pnDone + t.pnOpen > 0).map((t) => ({ task: t.name, title: t.title, done: t.pnDone, open: t.pnOpen, oq: t.oq }));
   const architecture = architectureSlice(g);
   const summary = summarySlice(g, views, journeys, orphans, commitView, taskView, plans, architecture);
+  const { links } = navLinks(cfg);
 
   return {
     schemaVersion: 1, generatedAt: new Date().toISOString(), project: sem.project || cfg.project, head, deploy: homelab, testreport: report,
@@ -380,10 +382,14 @@ export function derive(g, sem, cfg, { captureExists, repos = null }) {
     ...(architecture ? { architecture } : {}),
     // 저장소 절(2.2.0): 워크스페이스 상위 빌드에만 있다. 상위가 첫 행
     ...(repos ? { repos } : {}),
+    // 위쪽 메뉴의 바깥 링크(2.4.0): 설정 nav.links 가운데 판정을 통과한 것만(src/lib/nav-links.mjs). 0개면 키가 없어 산출이 2.3.1 과 같다.
+    // 설정의 nav 원본과 거부된 링크는 싣지 않는다
+    ...(links.length ? { navLinks: links } : {}),
   };
 }
 
 // 첫 화면 전용 조각: 시스템 식별자(경로·파일·sha)를 뺀다. 개요는 이것만 받는다.
+// 조각이 싣는 주소는 project.host(호스트 알약)와 navLinks 의 href(2.4.0) 둘이다. 위쪽 바는 모든 화면이 이 조각으로 그리고, href 는 링크의 속성으로만 쓰여 화면 글자(식별자 검사 대상)에 나오지 않는다.
 // 창은 generatedAt의 Asia/Seoul 날짜로 끝나는 opts.sinceDays(기본 14)일, 커밋 수는 작성자가 [bot]으로 끝나지 않는 사람 커밋만 센다.
 export function overviewSlice(d, opts = {}) {
   const A = d.semantic.actors;
@@ -516,6 +522,8 @@ export function overviewSlice(d, opts = {}) {
     changes, links, captures,
     ...(ws ? { repos: ws.repos } : {}),
     ...(productEmpty ? { productEmpty: true, work: workOverview(d, repoOf) } : {}),
+    // 위쪽 메뉴의 바깥 링크(2.4.0): derive 가 판정해 실은 것을 그대로 옮긴다. 없으면 키가 없다
+    ...(d.navLinks?.length ? { navLinks: d.navLinks } : {}),
   };
 }
 
