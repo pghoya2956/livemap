@@ -69,6 +69,22 @@ async function serveMap(res, sub) {
 
 화면을 고칠 때 이 규칙을 지키면 위 정책에서 뜬다.
 
+## 바깥 링크와 보조 화면
+
+`nav.links`(2.4.0, README 「위쪽 메뉴의 바깥 링크」)로 붙인 링크는 문서 이동이라 엔진 정책을 바꿀 것이 없다. 엔진 정책의 지시어는 페이지가 읽어 들이는 자원, 폼 제출(`form-action`), 끼워 넣기(`frame-ancestors`), base 요소(`base-uri`)를 다루고, http(s) 주소로 가는 같은 탭 이동과 새 탭 열기는 막지 않는다. `script-src 'self'`는 `javascript:` 주소의 실행을 막는데 엔진은 그런 주소를 빌드에서 이미 뺀다. 배포 서버가 `sandbox` 지시어를 더 걸면 새 탭에 `allow-popups`가 필요하다.
+
+상대 주소는 상황판 페이지 주소를 기준으로 풀린다(`base-uri 'none'`이라 기준을 바꿀 수 없다).
+
+| 상황판 주소 | `./handbook/` | `../handbook/` | `/handbook/` |
+|---|---|---|---|
+| `https://app.example.invalid/map/` | `/map/handbook/` | `/handbook/` | `/handbook/` |
+| `https://pages.example.invalid/`(export 폴더가 사이트 루트) | `/handbook/` | `/handbook/` | `/handbook/` |
+| `https://pages.example.invalid/team/board/`(주소 앞에 프로젝트 경로가 붙는 호스팅) | `/team/board/handbook/` | `/team/handbook/` | `/handbook/`(사이트 밖) |
+
+- 주소 앞에 경로가 붙는 호스팅에서는 `/`로 시작하는 주소가 사이트 밖으로 나간다. `./`나 `../`로 적는다.
+- 로컬 `serve`는 상황판 파일만 준다. `serve --static`은 export 폴더에 복사해 둔 파일도 주지만 폴더 주소를 `index.html`로 풀지 않는다. 그래서 둘 다 `/map/` 아래의 폴더 주소(`./handbook/`)는 403 이고 `/map/` 밖은 404 다. 링크 대상은 배포한 곳에서 확인한다.
+- 보조 화면을 같은 사이트에 올릴 때는 `livemap export` 뒤에 배포 폴더로 복사한다. export 는 표시 파일(`.livemap-export`)이 있는 대상 폴더를 비우고 다시 쓰므로 먼저 넣어 둔 파일은 지워진다.
+
 ## CI
 
 CI·문서는 엔진을 npm 스크립트로 부른다. 워크플로 `run:`에는 `node_modules/.bin`이 PATH에 없고, `npx livemap`은 CI에서 `--yes`를 가정해 로컬 설치가 없으면 레지스트리의 다른 패키지를 받을 수 있다. 직접 부를 때는 `npx --no livemap …`을 쓴다.
@@ -108,7 +124,7 @@ Dockerfile에는 `COPY map/.out/site/ ./map/site/` 한 줄. 생성기·어댑터
 
 | 확인 | 기대 |
 |---|---|
-| 셸 | 상단 바(`.top`)와 내비 링크 5개가 보인다 |
+| 셸 | 상단 바(`.top`)와 내비 링크가 보인다. 엔진 메뉴 6개와 설정한 바깥 링크다 |
 | 스타일 적용 | `body` 계산 배경색이 `rgb(5, 7, 10)`이다. 투명이면 `map.css`가 막혔거나 경로가 틀렸다 |
 | 패널 | `.panel` 8개 |
 | 콘솔 | 오류 0, CSP 위반(`securitypolicyviolation`) 0 |

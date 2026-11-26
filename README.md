@@ -43,7 +43,7 @@ npx --no livemap init                 # map/ 초안·.gitignore·npm 스크립�
 
 ```json
 {
-  "engine": 1,
+  "engine": 2,
   "project": { "name": "ReefDesk", "host": "https://reefdesk.example.invalid" },
   "adapters": ["router", "bff", "migrations", "tests", "wiki", "tasks", "roadmap", "git", "deploy", "testreport"],
   "router": { "app": "web/src/App.tsx", "pagesDir": "web/src/pages", "localDirs": ["web/src/pages"], "mockPattern": "/mock'", "livePattern": "lib/queries" },
@@ -54,13 +54,37 @@ npx --no livemap init                 # map/ 초안·.gitignore·npm 스크립�
   "semantic": "map/semantic/journeys.json",
   "captures": { "site": "map/captures" },
   "floors": { "screen": 5, "api": 3 },
-  "budget": { "viewport": [1440, 900], "maxPanels": 8, "maxRowsPerPanel": 6, "navItems": 5 }
+  "budget": { "viewport": [1440, 900], "maxPanels": 8, "maxRowsPerPanel": 6, "navItems": 6 }
 }
 ```
 
 화면→API 호출은 1.2.0부터 화면 코드의 `/api/` 문자열 리터럴로 관측하므로 hook 이름 대응표 `router.hookApi`는 폐기 예정이다.
 1.x 동안은 설정에 있으면 계속 읽고, `livemap check`가 항목마다 지워도 되는지(`router.hookapi-redundant`) 리터럴로 안 잡히는지(`router.hookapi-only`) 알린다.
 2.0.0에서 키를 지운다([docs/migrate.md](docs/migrate.md)).
+
+## 위쪽 메뉴의 바깥 링크
+
+상황판 위쪽 메뉴에 프로젝트의 링크를 3개까지 붙일 수 있다(2.4.0). 문서 사이트, 대시보드, 엔진 밖에서 만든 보조 화면으로 가는 입구다. 엔진 메뉴 여섯 뒤에 구분선을 두고 선다. `nav` 키가 없으면 위쪽 바와 생성물이 달라지지 않는다.
+
+```json
+{
+  "nav": {
+    "links": [
+      { "label": "핸드북", "href": "./handbook/" },
+      { "label": "문서", "href": "https://docs.example.invalid/" }
+    ]
+  },
+  "budget": { "viewport": [1440, 900], "maxPanels": 8, "maxRowsPerPanel": 6, "navItems": 8 }
+}
+```
+
+- `href`가 `http://`나 `https://`로 시작하면 새 탭으로 열고 라벨 뒤에 ↗를 붙인다. `./`, `../`, `/`로 시작하는 상대 주소는 같은 탭으로 열고, 상황판 페이지 주소를 기준으로 풀린다.
+- 그 밖의 주소는 받지 않는다. 다른 scheme(`javascript:`, `data:`, `mailto:` 등), `//`로 시작하는 주소, 공백이나 제어 문자나 백슬래시가 든 주소, 계정 정보(호스트 앞의 `@`)가 든 주소가 그렇다. `#/more`, `./`, `./index.html`처럼 상황판 문서를 기준으로 자신을 가리키는 주소도 받지 않는다(엔진 화면은 엔진 메뉴가 연다). scheme 을 뺀 호스트(`docs.example.invalid/guide`)도 받지 않으니 바깥 주소는 `https://`부터 적는다.
+- `label`은 전각 글자(한글, 한자, 가나)를 2칸, 그 밖을 1칸으로 세어 16칸까지다. 한글이면 8자, 영문이면 16자다. 보이는 글자가 하나는 있어야 하고 제어 문자나 영폭 문자는 둘 수 없다.
+- 바깥 링크도 메뉴 항목으로 센다. 링크를 달면 `budget.navItems`를 6 + 링크 수로 올린다. 올리지 않으면 예산 검사가 실패하고, 그전에 `livemap check`가 `budget.nav-items-low`로 먼저 알린다.
+- 잘못 적은 링크는 그리지 않고 `livemap check`가 `nav.link-invalid`나 `nav.links-too-many` 오류로 낸다([docs/issue-codes.md](docs/issue-codes.md) 「2.4.0 새 코드」). 항목의 다른 필드는 읽지 않는다.
+- 위의 상한은 입력을 거르는 값이다. 링크가 위쪽 바에 실제로 들어가는지는 프로젝트 이름과 알약 수에 따라 달라서 예산 검사가 프로젝트마다 잰다([docs/view-budget.md](docs/view-budget.md) 「바깥 링크」).
+- 보조 화면을 같은 사이트에 올리는 순서와 로컬 serve 에서 링크 대상이 열리지 않는 까닭은 [docs/hosting-and-csp.md](docs/hosting-and-csp.md) 「바깥 링크와 보조 화면」.
 
 ## 여러 저장소
 
