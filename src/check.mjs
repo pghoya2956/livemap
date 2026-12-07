@@ -3,6 +3,7 @@
 // 문제마다 이슈 계약 코드(docs/issue-codes.md)를 붙인다. 문구(msg)와 순서는 1.1.1 텍스트 출력 그대로다.
 import { problem } from './lib/issues.mjs';
 import { navLinks } from './lib/nav-links.mjs';
+import { configTheme } from './lib/theme.mjs';
 
 // 엔진 내비 수의 정본(2.1.0, DEC-12). 팩 files 에 ui/ 가 없어 런타임에 ui/lib/route.js 를 읽을 수 없으므로 상수로 두고 test/nav-budget.test.mjs 가 NAV 길이와 같은지 묶는다.
 // 2.1.0 에서 「구조」를 더해 여섯이 되었다(개요·기능·구조·로드맵·작업·더보기)
@@ -39,6 +40,9 @@ export function checkProblems(d, cfg) {
   }
   // 바깥 링크(2.4.0): 거부된 항목과 상한 초과. 빌드는 통과한 것만 그리고, 고칠 곳은 설정이다
   for (const p of nav.problems) err(p.code, p.msg, subj('config', p.id));
+  // 테마(2.5.0): 모르는 값이면 auto 로 그리고 경고한다. 화면이 깨지지 않으므로 오류로 막지 않는다
+  const th = configTheme(cfg).problem;
+  if (th) warn(th.code, th.msg, subj('config', 'theme'));
 
   // 정본 경로를 설정했는데 여정이 0건이면 읽기가 조용히 빈 것이다. 빈 자료는 모든 대조를 통과시키므로 오류로 막는다
   if (d.semantic.readEmpty) err('semantic.empty', `여정 정본을 읽지 못함: ${d.semantic.readEmpty}`, subj('config', 'semantic'));

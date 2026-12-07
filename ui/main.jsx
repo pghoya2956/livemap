@@ -9,11 +9,16 @@ import { Tasks } from './routes/Tasks.jsx';
 import { More } from './routes/More.jsx';
 import { parseRoute } from './lib/route.js';
 import { installVisitStamp } from './lib/visit.js';
+import { themeFromQuery, pickTheme, applyTheme } from './lib/theme.js';
+
+// 테마는 자료를 받기 전에 주소 인자로 먼저 달고(깜박임을 줄인다), 개요 자료가 오면 설정 theme 으로 한 번 더 단다
+const queryTheme = themeFromQuery(location.search);
+applyTheme(pickTheme(queryTheme, null));
 
 const SCREENS = { journeys: Journeys, architecture: Architecture, roadmap: Roadmap, tasks: Tasks, more: More };
 const load = (name) => fetch(`data/${name}.json`, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
 let overviewP = null, dataP = null;
-const getOverview = () => (overviewP ||= load('overview'));
+const getOverview = () => (overviewP ||= load('overview').then((ov) => { applyTheme(pickTheme(queryTheme, ov.theme)); return ov; }));
 const getData = () => (dataP ||= load('data'));
 
 function useHash() {

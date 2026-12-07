@@ -5,6 +5,9 @@
 // 임계값은 map/config.json의 budget(viewport·maxPanels·maxRowsPerPanel·navItems)이다.
 // 1.3.0: 로드맵 화면 절(-g 로드맵)과 캡처 패널 절(-g 캡처)을 더한다. 로드맵은 개요 임계값을 물려받지 않고 개수 상한 없이 성질만 잰다.
 // 2.4.0: 바깥 링크 절(-g 바깥). 설정 nav.links 로 링크를 붙인 프로젝트에서만 잰다(overview.json 에 navLinks 가 없으면 skip).
+// 2.5.0: 개요 검사를 예산 뷰포트와 좁은 뷰포트(1280×720, 1040×732) × 테마(어두운, 밝은)마다 돌린다(playwright.config.mjs 의 projects).
+//   글자 12px 이상, 글자 대비 4.5:1 이상, 첫 화면 네 패널(진척, 마일스톤, 특보, 기능 현황) 절을 더했다. 좁은 배치에서는 두 보기(현황, 기능 지도와 변경)를 다 잰다.
+//   하위 화면(로드맵, 캡처, 구조)과 화면 이동 검사는 기준 프로젝트(예산 뷰포트, 어두운 테마)에서만 돈다.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -13,8 +16,18 @@ import { resolve } from 'node:path';
 const cfg = JSON.parse(readFileSync(resolve(process.cwd(), 'map/config.json'), 'utf8')).budget;
 const IDENT = /\/api\/|\.tsx\b|\.mjs\b|\.sql\b|\bweb\/src\b|\b[0-9a-f]{7,40}\b/;
 
+// 프로젝트(2.5.0): metadata.theme 이 있으면 주소 인자 ?theme= 로 테마를 고정한다. 기준 프로젝트(metadata.base)나 projects 없이 부르면 2.4.0 과 같다
+const meta = () => test.info().project.metadata || {};
+const isBase = () => !meta().theme || !!meta().base;
+const BG = { dark: 'rgb(5, 7, 10)', light: 'rgb(242, 244, 247)' };
+const onlyBase = () => test.skip(!isBase(), '기준 프로젝트(예산 뷰포트, 어두운 테마)에서만 잰다');
+// 좁은 배치(2.5.0)면 개요 보기 탭이 보인다. 넓은 화면에서는 두 보기의 패널이 함께 보여 보기를 바꿀 일이 없다
+const views = async (page) => ((await page.locator('.ovtabs').isVisible()) ? ['status', 'map'] : [null]);
+const showView = async (page, v) => { if (v) { await page.locator('.ovtabs button').nth(v === 'map' ? 1 : 0).click(); await page.waitForTimeout(150); } };
+const productEmpty = (page) => page.evaluate(() => fetch('data/overview.json', { cache: 'no-store' }).then((r) => r.json()).then((o) => !!o.productEmpty));
+
 const openOverview = async (page) => {
-  await page.goto('/map/#/overview');
+  await page.goto(`/map/${meta().theme ? `?theme=${meta().theme}` : ''}#/overview`);
   await page.waitForSelector('.panel', { timeout: 10_000 });
   await page.evaluate(() => document.fonts.ready);
 };
@@ -27,15 +40,67 @@ test('CSP 아래서 오류 없이 렌더된다', async ({ page }) => {
   await openOverview(page);
   expect(errors, errors.join('\n')).toEqual([]);
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(5, 7, 10)');
+  expect(bg).toBe(BG[meta().theme || 'dark']);
 });
 
 test('개요는 한 화면에 들어간다', async ({ page }) => {
   await openOverview(page);
-  const [scrollH, clientH] = await page.evaluate(() => [document.documentElement.scrollHeight, document.documentElement.clientHeight]);
-  expect(scrollH, `스크롤 높이 ${scrollH} > 뷰포트 ${clientH}`).toBeLessThanOrEqual(clientH);
-  const bodyW = await page.evaluate(() => document.documentElement.scrollWidth);
-  expect(bodyW).toBeLessThanOrEqual(cfg.viewport[0]);
+  // 제품 축이 빈 개요(.grid.work)에는 좁은 배치가 없다. 좁은 뷰포트에서는 2.4.0 처럼 세로로 스크롤한다
+  test.skip(!isBase() && await productEmpty(page), '제품 축이 빈 개요는 좁은 배치가 없다');
+  for (const v of await views(page)) {
+    await showView(page, v);
+    const [scrollH, clientH, scrollW, clientW] = await page.evaluate(() => [document.documentElement.scrollHeight, document.documentElement.clientHeight, document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+    expect(scrollH, `${v || ''} 스크롤 높이 ${scrollH} > 뷰포트 ${clientH}`).toBeLessThanOrEqual(clientH);
+    expect(scrollW, `${v || ''} 가로 ${scrollW} > 뷰포트 ${clientW}`).toBeLessThanOrEqual(isBase() ? cfg.viewport[0] : clientW);
+  }
+});
+
+test('첫 화면에 진척, 마일스톤, 특보, 기능 현황이 다 보인다', async ({ page }) => {
+  await openOverview(page);
+  test.skip(await productEmpty(page), '제품 축이 빈 개요는 패널이 다르다');
+  const out = await page.evaluate(() => {
+    const want = { 진척: /^진척$/, 마일스톤: /^(마일스톤|로드맵)$/, 특보: /^특보$/, '기능 현황': /^기능 현황$/ };
+    return Object.entries(want).filter(([, re]) => {
+      const p = [...document.querySelectorAll('.panel')].find((x) => re.test(x.querySelector('h2')?.textContent.trim() || ''));
+      if (!p || getComputedStyle(p).display === 'none') return true;
+      const r = p.getBoundingClientRect();
+      return !(r.width > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5);
+    }).map(([k]) => k);
+  });
+  expect(out, `첫 화면에 다 보이지 않는 패널: ${out.join(', ')}`).toEqual([]);
+});
+
+// 글자(2.5.0): 엔진이 정하는 글자 크기와 색이라 프로젝트 문구가 달라도 판정이 같다. 보이는 글자 요소만 센다.
+// 대비는 글자색과, 조상의 배경색을 겹쳐 칠한 값으로 잰다. 캡처 그림 위 글자(.live, .thumbs)와 밝은 바탕 배지(.badge)는 그림이나 고정 색 위라 뺀다
+const textReport = (page) => page.evaluate(() => {
+  const shown = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity === 0) return false; } return true; };
+  const leaves = [...document.querySelectorAll('#root *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && shown(e));
+  const rgb = (v) => { const m = /rgba?\(([^)]+)\)/.exec(v); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [r, g, b, a]; };
+  const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const over = (t, b) => [0, 1, 2].map((i) => t[i] * t[3] + b[i] * (1 - t[3])).concat(1);
+  const bgOf = (e) => { const st = []; for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c && c[3] > 0) { st.push(c); if (c[3] >= 1) break; } } return st.reverse().reduce((b, c) => over(c, b), [255, 255, 255, 1]); };
+  const name = (e) => `${(e.className?.baseVal ?? e.className) || e.tagName}「${e.textContent.trim().slice(0, 14)}」`;
+  const small = leaves.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => `${name(e)} ${getComputedStyle(e).fontSize}`);
+  const low = [];
+  for (const e of leaves) {
+    if (e.closest('.live, .thumbs, .badge')) continue;
+    const cs = getComputedStyle(e), svg = e instanceof SVGElement;
+    const c = rgb(svg ? cs.fill : cs.color); if (!c) continue;
+    const bg = bgOf(svg ? e.closest('div, section') : e), fg = over(c, bg);
+    const a = lum(fg), b = lum(bg), ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    if (ratio < 4.5) low.push(`${name(e)} ${ratio.toFixed(2)}`);
+  }
+  return { small, low };
+});
+
+test('개요 글자는 12px 이상이고 대비가 4.5:1 이상이다', async ({ page }) => {
+  await openOverview(page);
+  for (const v of await views(page)) {
+    await showView(page, v);
+    const { small, low } = await textReport(page);
+    expect(small, `${v || ''} 12px 보다 작은 글자\n${small.join('\n')}`).toEqual([]);
+    expect(low, `${v || ''} 대비 4.5:1 미만\n${low.join('\n')}`).toEqual([]);
+  }
 });
 
 test('패널·행·내비 수가 예산 안이고 내비가 모두 보인다', async ({ page }) => {
@@ -62,6 +127,7 @@ test('패널·행·내비 수가 예산 안이고 내비가 모두 보인다', a
 // 가장 좁은 「LIVE」로 재고, 배포된 화면에서 그 알약이 33px 까지 넓어지는 몫은 TOP_SLACK 이 맡는다. 묵은 정적 export 를 재도 같은 판정이 나온다
 const TOP_GAP = 28, TOP_SLACK = 40;
 test('바깥 링크가 있어도 위쪽 바 메뉴가 한 줄이고 프로젝트 이름이 잘리지 않는다', async ({ page }) => {
+  onlyBase();
   const ov = await (await page.request.get('data/overview.json')).json();
   test.skip(!(ov.navLinks || []).length, '설정한 바깥 링크가 없다');
   await page.clock.setFixedTime(new Date(ov.generatedAt));
@@ -100,6 +166,7 @@ test('첫 화면에는 시스템 식별자가 없다', async ({ page }) => {
 });
 
 test('기능 지도 선택 → a.open → 단계 상세까지 3번 안에 닿는다', async ({ page }) => {
+  onlyBase();
   await openOverview(page);
   // 여정이 0건인 프로젝트(여러 저장소 워크스페이스 상위 등)는 기능 지도가 비어 누를 것이 없다(DEC-25). 여정이 있으면 그대로 잰다
   test.skip(await page.locator('.jrow').count() === 0, '여정이 0건이라 기능 지도가 비었다');
@@ -124,6 +191,9 @@ test('제품 축이 비면 저장소 패널', async ({ page }) => {
 
 test('패널 숨은 스크롤이 없다', async ({ page }) => {
   await openOverview(page);
+  test.skip(!isBase() && await productEmpty(page), '제품 축이 빈 개요는 좁은 배치가 없다');
+  for (const v of await views(page)) {
+  await showView(page, v);
   // .panel·.pb·.rows와 패널 안 overflow-y auto/scroll 자손. 줄 수 제한 글자와 지도·캡처 상자는 뺀다.
   const hidden = await page.evaluate(() => {
     const set = new Set(document.querySelectorAll('.panel, .pb, .rows'));
@@ -133,7 +203,8 @@ test('패널 숨은 스크롤이 없다', async ({ page }) => {
       .filter((e) => e.scrollHeight - e.clientHeight > 1)
       .map((e) => `${e.className} ${e.closest('.panel')?.querySelector('h2')?.textContent || ''} +${e.scrollHeight - e.clientHeight}px`);
   });
-  expect(hidden, hidden.join('\n')).toEqual([]);
+  expect(hidden, `${v || ''} ${hidden.join('\n')}`).toEqual([]);
+  }
 });
 
 test('범례 상태 모양 4종이 서로 다르다', async ({ page }) => {
@@ -169,7 +240,10 @@ test.describe('모션 줄임', () => {
   test('개요 스크린샷(모션 줄임)', async ({ page }) => {
     await openOverview(page);
     await page.waitForTimeout(300);
-    await page.screenshot({ path: resolve(process.cwd(), 'map/.out/overview-1440.png') });
+    // 기준 프로젝트는 2.4.0 과 같은 이름(overview-1440.png), 그 밖은 뷰포트와 테마를 이름에 단다
+    const { width, height } = page.viewportSize();
+    const file = isBase() ? 'overview-1440.png' : `overview-${width}x${height}-${meta().theme}.png`;
+    await page.screenshot({ path: resolve(process.cwd(), 'map/.out', file) });
   });
 });
 
@@ -200,6 +274,7 @@ function roadmapModel(d) {
 }
 
 test.describe('로드맵 화면', () => {
+  test.beforeEach(() => onlyBase());
   test('SC-1·SC-2 로드맵: CSP 아래 오류 없이 노드 수·선 수가 자료와 같고 같은 열은 같은 x에 선다', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message)));
@@ -321,6 +396,7 @@ test.describe('로드맵 화면', () => {
 
 // ---- 캡처 패널(1.3.0, DEC-24·DEC-38~DEC-40·DEC-52): 누르기 전 5장 이하, 누른 기능 캡처만, 없으면 빈 상태, 범위를 바꾸면 1장째 ----
 test.describe('캡처 패널', () => {
+  test.beforeEach(() => onlyBase());
   test.use({ reducedMotion: 'reduce' });
   const overviewData = (page) => page.evaluate(() => fetch('data/overview.json', { cache: 'no-store' }).then((r) => r.json()));
   const count = (o, id) => o.captures.filter((c) => c.journey === id).length;
@@ -392,6 +468,7 @@ function archModel(d) {
 }
 
 test.describe('구조 화면', () => {
+  test.beforeEach(() => onlyBase());
   test('구조: CSP 아래 오류 없이 부품 상자 수가 자료의 부품 수와 같다', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message)));

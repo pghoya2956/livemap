@@ -36,6 +36,7 @@
     { "name": "상단 바 내비", "selector": ".nav a:not(.ext)", "kind": "route", "expect": { "hrefs": ["#/overview", "#/journeys", "#/architecture", "#/roadmap", "#/tasks", "#/more"], "ariaCurrent": "#/overview" }, "source": "spec" },
     { "name": "상단 바 바깥 링크", "selector": ".nav a.ext", "kind": "external", "expect": { "linksFrom": "navLinks", "rel": "noopener noreferrer" }, "source": "spec" },
     { "name": "호스트 알약", "selector": "a.pill[target=_blank]", "kind": "external", "expect": { "hostFrom": "project.host", "rel": "noopener noreferrer" }, "source": "spec", "optional": true },
+    { "name": "개요 보기 탭(좁은 배치)", "selector": ".ovtabs button", "kind": "inplace", "expect": { "ariaPressed": true }, "source": "spec", "optional": true, "note": "2.5.0. 폭 761~1279px 이나 높이 860px 미만에서만 보인다. 크롤은 1440×900 이라 건너뛰고, 예산 검사가 좁은 뷰포트에서 두 보기를 다 잰다" },
     { "name": "전광판 정지·재생", "selector": ".ticker .pause", "kind": "inplace", "expect": { "ariaPressedToggles": true, "stopsAnimation": ".ticker" }, "source": "spec" },
     { "name": "패널 머리 외 n", "selector": ".ph a.more", "kind": "route", "expect": { "hrefIn": ["#/roadmap", "#/more/changes", "#/journeys", "#/more/repos", "#/tasks", "#/more/decisions"] }, "source": "spec", "optional": true },
     { "name": "완료 마일스톤 접은 행", "selector": "a.row.fold[href^='#/roadmap/']", "kind": "route", "expect": { "pattern": "#/roadmap/<milestone>" }, "source": "spec", "optional": true, "when": "milestones >= 1" },

@@ -80,12 +80,24 @@ export function Overview({ data: d, captureBase, current = 0 }) {
     ledger: () => <LedgerPanel d={d} />,
     decisions: () => <DecisionsPanel d={d} />,
   };
-  const slot = (i) => panel[slots[i]]();
+  // 자리마다 display:contents 감싸개(data-slot = 패널 키)를 둔다. 1440 배치에서는 상자를 만들지 않아 2.4.0 과 같고,
+  // 좁은 배치(1024~1279px 폭이나 낮은 높이, 2.5.0)에서는 CSS 가 data-slot 으로 패널을 격자 칸에 놓고 고른 보기에 없는 패널을 숨긴다
+  const slot = (i) => <div className="slot" data-slot={slots[i]}>{panel[slots[i]]()}</div>;
+  // 좁은 배치의 보기: status = 진척·마일스톤·특보·기능 현황, map = 기능 지도·기능별 변경·최근 변경·화면. 넓은 화면에서는 탭이 숨고 둘 다 보인다
+  const [view, setView] = React.useState('status');
+  const tabs = d.productEmpty ? null : (
+    <div className="ovtabs" role="group" aria-label="개요 보기">
+      {[['status', '현황'], ['map', '기능 지도와 변경']].map(([k, label]) => (
+        <button key={k} type="button" className={view === k ? 'on' : ''} aria-pressed={view === k} onClick={() => setView(k)}>{label}</button>
+      ))}
+    </div>
+  );
   return (
     <div className="screen" data-screen="overview">
       <TopBar project={d.project} signals={d.signals} generatedAt={d.generatedAt} current={current} navLinks={d.navLinks} />
       <Ticker items={tickerItems(d)} />
-      <main className={d.productEmpty ? 'grid work' : 'grid'}>
+      {tabs}
+      <main className={d.productEmpty ? 'grid work' : 'grid'} data-view={view}>
         <div className="col l">
           {slot(0)}
           {slot(1)}

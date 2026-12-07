@@ -27,7 +27,7 @@ export function TopBar({ project, signals, generatedAt, current = 0, navLinks })
   return (
     <header className={links.length ? 'top has-ext' : 'top'}>
       <div className="brand">
-        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15.5" fill="#0C1319" stroke="#1E2A35" /><circle cx="17" cy="17" r="9" fill="none" stroke="#2FD3E6" strokeWidth="1.5" strokeDasharray="40 17" /><circle cx="17" cy="17" r="3.2" fill="#2FD3E6" /></svg>
+        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15.5" fill="var(--map1)" stroke="var(--line2)" /><circle cx="17" cy="17" r="9" fill="none" stroke="var(--cyan)" strokeWidth="1.5" strokeDasharray="40 17" /><circle cx="17" cy="17" r="3.2" fill="var(--cyan)" /></svg>
         <div className="bt"><b><Proj>{String(project.name || '').toUpperCase()}</Proj> MONITOR</b><small>{project.tagline ? <><Proj>{project.tagline}</Proj> · </> : null}제품 상황판</small></div>
       </div>
       <nav className="nav" aria-label="화면">
@@ -136,7 +136,7 @@ export function MilestonePanel({ roadmapItems, milestones, currentMilestone, gen
       budget="list" className="ms" more={rows.length > n ? { n: rows.length - n, href: '#/roadmap' } : null}>
       {head && (
         <div className="brief">
-          <div className="av"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#F5A524" strokeWidth="1.6" strokeDasharray="42 14" /><circle cx="12" cy="12" r="3" fill="#F5A524" /></svg></div>
+          <div className="av"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="var(--amber)" strokeWidth="1.6" strokeDasharray="42 14" /><circle cx="12" cy="12" r="3" fill="var(--amber)" /></svg></div>
           <div className="bb">
             <div className="who"><span className="wt-t" title={head.title}><Proj>{head.title}</Proj></span> <Tag kind={ROADMAP_TAG[head.status]}>{roadmapWord(head.status)}</Tag></div>
             {head.goal && <p title={head.goal}><Proj>{head.goal}</Proj></p>}
@@ -224,7 +224,7 @@ export function FeatureTrendPanel({ journeys, selected, onSelect, at }) {
           {sorted.slice(0, n).map((j) => (
             <button key={j.id} className={`mk row ${j.id === selected ? 'sel' : ''}`} onClick={() => onSelect(j.id)}>
               <div className="mk-b"><div className="tt"><Proj>{j.title}</Proj></div><div className="meta"><Proj>{j.actor}</Proj> · <Proj>{j.lane}</Proj></div></div>
-              <Sparkline series={j.series} color={j.commits ? '#2FD3E6' : '#222B36'} />
+              <Sparkline series={j.series} color={j.commits ? 'var(--cyan)' : 'var(--line2)'} />
               <div className="v"><b style={{ color: journeyColor(j) }}>{j.counts.live}/{j.steps.length}</b><span className="fl">변경 {j.commits}</span></div>
             </button>
           ))}
@@ -342,7 +342,7 @@ export function FeatureTablePanel({ journeys, activity, selected, onSelect }) {
             ? <a key="fold" className="wt fold row" href="#/journeys"><span className="tt">완성 기능 {done.length} · 단계 {sum(done.map((x) => x.steps.length))}</span><span className="st" /><span /><span className="v" /><StepMark status="live" /></a>
             : <button key={r.j.id} className={`wt row ${r.j.id === j?.id ? 'sel' : ''}`} onClick={() => onSelect(r.j.id)}>
                 <span className="tt"><Proj>{r.j.title}</Proj></span><span className="st">{journeyWord(r.j)}</span>
-                <Sparkline series={r.j.series} color={r.j.commits ? '#2FD3E6' : '#222B36'} width={64} height={18} />
+                <Sparkline series={r.j.series} color={r.j.commits ? 'var(--cyan)' : 'var(--line2)'} width={64} height={18} />
                 <span className="v">{r.j.counts.live}/{r.j.steps.length}</span><StepMark status={journeyMark(r.j)} />
               </button>)}
         </div>

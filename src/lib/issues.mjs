@@ -118,6 +118,8 @@ export const ISSUE_CODES = {
   // 2.4.0 위쪽 메뉴의 바깥 링크(docs/issue-codes.md 「2.4.0 새 코드」). 설정 nav.links 를 잘못 적었을 때만 나온다. 둘 다 오류이고 묶음 줄 대상이 아니다
   'nav.link-invalid': code('error', '설정', ['config']),
   'nav.links-too-many': code('error', '설정', ['config']),
+  // 2.5.0 테마 설정(docs/issue-codes.md 「2.5.0 새 코드」). theme 키를 잘못 적었을 때만 나온다
+  'config.theme-invalid': code('warn', '설정', ['config']),
 };
 export const NEW_CODES = new Set(Object.keys(ISSUE_CODES).filter((c) => ISSUE_CODES[c].isNew));
 
