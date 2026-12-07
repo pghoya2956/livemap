@@ -11,8 +11,8 @@ export function Gauge({ value, caption }) {
   };
   return (
     <svg viewBox="0 0 132 122" width="132" height="122" role="img" aria-label={`${caption} ${value}%`}>
-      <path d={arc(1)} stroke="#141B23" strokeWidth="10" fill="none" strokeLinecap="round" />
-      <path d={arc(Math.max(0.001, value / 100))} stroke="#22D38A" strokeWidth="10" fill="none" strokeLinecap="round" />
+      <path d={arc(1)} stroke="var(--track)" strokeWidth="10" fill="none" strokeLinecap="round" />
+      <path d={arc(Math.max(0.001, value / 100))} stroke="var(--green)" strokeWidth="10" fill="none" strokeLinecap="round" />
       <text x="66" y="70" className="big">{value}%</text>
       <text x="66" y="88" className="cap">{caption}</text>
     </svg>
@@ -29,7 +29,7 @@ export function StatusBar({ counts }) {
 }
 
 /** 작은 꺾은선. 마지막 값에 점. */
-export function Sparkline({ series, color = '#2FD3E6', width = 84, height = 26 }) {
+export function Sparkline({ series, color = 'var(--cyan)', width = 84, height = 26 }) {
   const mx = Math.max(1, ...series), dx = width / (series.length - 1);
   const y = (v) => (height - 2 - (v / mx) * (height - 4)).toFixed(1);
   const points = series.map((v, i) => `${(i * dx).toFixed(1)},${y(v)}`).join(' ');
@@ -54,13 +54,13 @@ export function AreaChart({ series, compare, days, compareLabel = '점선 = 전�
       <svg className="area" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label="14일 변경 추이">
         <defs>
           <linearGradient id={`ag${id}`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#2FD3E6" stopOpacity=".35" />
-            <stop offset="1" stopColor="#2FD3E6" stopOpacity="0" />
+            <stop offset="0" stopColor="var(--cyan)" stopOpacity=".35" />
+            <stop offset="1" stopColor="var(--cyan)" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {compare && <path d={path(compare)} fill="none" stroke="#3A4450" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />}
+        {compare && <path d={path(compare)} fill="none" stroke="var(--line4)" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />}
         <path d={`${path(series)} L${w} ${h} L0 ${h}Z`} fill={`url(#ag${id})`} />
-        <path d={path(series)} fill="none" stroke="#2FD3E6" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+        <path d={path(series)} fill="none" stroke="var(--cyan)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
       </svg>
       <div className="axis"><span>{md(days[0])}</span>{compare && <span>{compareLabel}</span>}<span>{md(days[days.length - 1])}</span></div>
     </>

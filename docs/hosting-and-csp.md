@@ -125,7 +125,7 @@ Dockerfile에는 `COPY map/.out/site/ ./map/site/` 한 줄. 생성기·어댑터
 | 확인 | 기대 |
 |---|---|
 | 셸 | 상단 바(`.top`)와 내비 링크가 보인다. 엔진 메뉴 6개와 설정한 바깥 링크다 |
-| 스타일 적용 | `body` 계산 배경색이 `rgb(5, 7, 10)`이다. 투명이면 `map.css`가 막혔거나 경로가 틀렸다 |
+| 스타일 적용 | `body` 계산 배경색이 어두운 테마 `rgb(5, 7, 10)`, 밝은 테마 `rgb(242, 244, 247)`이다(2.5.0부터 기본은 OS 설정을 따르므로 `?theme=dark`를 붙여 열면 앞의 값이다). 투명이면 `map.css`가 막혔거나 경로가 틀렸다 |
 | 패널 | `.panel` 8개 |
 | 콘솔 | 오류 0, CSP 위반(`securitypolicyviolation`) 0 |
 | 서체 | `fonts/PretendardVariable.woff2` 응답 200 |

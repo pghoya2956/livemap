@@ -81,6 +81,14 @@ g.issue('warn', '작업 문서', '완료 작업에 닫히지 않은 잔여 질�
 - `subject`·`anchors`·`resolutions`를 빼면 `null`·`[]`·표의 처리 값이 들어간다. 표에 없는 프로젝트 코드는 처리 기본값이 `[]`다.
 - 넷째 인자를 준 문제만 `graph.json`·`data.json` `issues[]`에 `code`·`subject`·`anchors`·`resolutions`(있으면 `judgmentDraft`)가 더해진다.
 
+## 2.5.0 새 코드
+
+화면 테마(`map/config.json`의 `theme`) 코드 하나다. `theme` 키가 없는 프로젝트에서는 나오지 않는다. `subject`는 `{ kind: 'config', id: 'theme' }`다. 화면은 틀린 값을 쓰지 않고 `auto`(OS 설정)로 그리므로 경고이고, `--strict`에서도 경고다(승격 접두 `tasks.`, `judgment.`, `architecture.` 밖). 판정 규칙은 README 「화면 테마」.
+
+| 코드 | 수준 | 대상 | 처리 | 뜻 |
+|---|---|---|---|---|
+| `config.theme-invalid` | warn | 설정 | config | `theme`이 `light`, `dark`, `auto` 가운데 하나가 아니다. 빌드는 `data.json`과 `overview.json`에 `theme`을 싣지 않는다 |
+
 ## 2.4.0 새 코드
 
 위쪽 메뉴의 바깥 링크(`map/config.json`의 `nav.links`) 코드 둘이다. `nav` 키가 없는 프로젝트에서는 나오지 않는다. 둘 다 오류라 `--strict` 승격과 무관하고, 1.2.0 새 코드처럼 6건 이상을 한 줄로 묶지 않으며, 커밋 전 훅(`check --staged`)은 세지 않는다. `subject`는 설정 키다(`{ kind: 'config', id: 'nav' }`, `nav.links`, `nav.links.<순번>`, 순번은 0부터). 문구는 순번과 까닭을 말하고 주소 값을 되풀이하지 않는다. 빌드는 통과한 링크만 `data.json`과 `overview.json`의 `navLinks`에 싣고, 통과한 링크가 없으면 그 키를 만들지 않는다. 판정 규칙은 README 「위쪽 메뉴의 바깥 링크」.

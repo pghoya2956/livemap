@@ -103,7 +103,7 @@ export function FeatureMap({ journeys, links = [], selected, onSelect, next = nu
     <div className="mapwrap" ref={ref} onDoubleClick={() => setFocus(false)}>
       <svg className={`map ${focus ? 'dim' : ''}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="기능과 단계 지도">
         <defs>
-          <pattern id="lm-grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#1A232D" /></pattern>
+          <pattern id="lm-grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="var(--grid)" /></pattern>
           <filter id="lm-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
         </defs>
         <rect width={W} height={H} fill="url(#lm-grid)" />
@@ -146,7 +146,7 @@ export function FeatureMap({ journeys, links = [], selected, onSelect, next = nu
                     <React.Fragment key={i}>
                       {warn}
                       <g>
-                        <circle cx={x} cy={y} r={r} fill="#0B1016" stroke="var(--amber)" strokeWidth="1.5" />
+                        <circle cx={x} cy={y} r={r} fill="var(--node)" stroke="var(--amber)" strokeWidth="1.5" />
                         <path d={`M${x} ${(y - r).toFixed(1)}A${r} ${r} 0 0 0 ${x} ${(y + r).toFixed(1)}Z`} className="n-mock" />
                         <title>{label}</title>
                       </g>

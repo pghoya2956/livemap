@@ -2,6 +2,7 @@
 import { combineReading, countReadings, readingOf } from './lib/reading.mjs';
 import { DRIFT_CODES } from './workspace.mjs';
 import { navLinks } from './lib/nav-links.mjs';
+import { configTheme } from './lib/theme.mjs';
 const ROADMAP_STATUS = ['완료', '진행', '다음', '대기', '이후'];
 const RANK = { live: 0, partial: 1, mixed: 1, mock: 2, planned: 3, next: 4, static: 5 };
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -365,6 +366,7 @@ export function derive(g, sem, cfg, { captureExists, repos = null }) {
   const architecture = architectureSlice(g);
   const summary = summarySlice(g, views, journeys, orphans, commitView, taskView, plans, architecture);
   const { links } = navLinks(cfg);
+  const { theme } = configTheme(cfg);
 
   return {
     schemaVersion: 1, generatedAt: new Date().toISOString(), project: sem.project || cfg.project, head, deploy: homelab, testreport: report,
@@ -385,6 +387,8 @@ export function derive(g, sem, cfg, { captureExists, repos = null }) {
     // 위쪽 메뉴의 바깥 링크(2.4.0): 설정 nav.links 가운데 판정을 통과한 것만(src/lib/nav-links.mjs). 0개면 키가 없어 산출이 2.3.1 과 같다.
     // 설정의 nav 원본과 거부된 링크는 싣지 않는다
     ...(links.length ? { navLinks: links } : {}),
+    // 테마(2.5.0): 설정 theme 이 light·dark·auto 면 싣는다. 없거나 틀리면 키가 없다(화면은 auto)
+    ...(theme ? { theme } : {}),
   };
 }
 
@@ -524,6 +528,8 @@ export function overviewSlice(d, opts = {}) {
     ...(productEmpty ? { productEmpty: true, work: workOverview(d, repoOf) } : {}),
     // 위쪽 메뉴의 바깥 링크(2.4.0): derive 가 판정해 실은 것을 그대로 옮긴다. 없으면 키가 없다
     ...(d.navLinks?.length ? { navLinks: d.navLinks } : {}),
+    // 테마(2.5.0): derive 가 실은 값을 그대로 옮긴다. 화면은 주소 인자 ?theme= 가 없을 때 이 값을 쓴다
+    ...(d.theme ? { theme: d.theme } : {}),
   };
 }
 

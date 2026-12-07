@@ -94,6 +94,8 @@ export interface OverviewData {
   work?: OverviewWork;
   /** 2.4.0 통과한 바깥 링크가 1개 이상일 때만. 최대 3개 */
   navLinks?: NavLink[];
+  /** 2.5.0 설정 theme 이 light·dark·auto 일 때만. 화면은 주소 인자 ?theme= 가 없을 때 이 값을 쓰고, 둘 다 없으면 auto(OS 설정)다 */
+  theme?: 'light' | 'dark' | 'auto';
   /** 1.0.1 필드(화면은 쓰지 않지만 생성물에 남는다) */
   headDate?: string; line?: string; running?: unknown[]; roadmap?: unknown[]; roadmapDone?: number; roadmapTotal?: number;
   waiting?: unknown[]; tasks?: unknown; areas?: unknown[]; recent?: unknown[]; openQuestions?: unknown;
