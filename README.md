@@ -97,6 +97,7 @@ npx --no livemap init                 # map/ 초안·.gitignore·npm 스크립�
 - 2.4.0까지는 늘 어두운 테마였다. 예전처럼 고정하려면 설정에 `"theme": "dark"`를 적는다.
 - 모르는 값은 쓰지 않고 `auto`로 그린다. 설정 값이 틀리면 `livemap check`가 `config.theme-invalid` 경고를 낸다([docs/issue-codes.md](docs/issue-codes.md) 「2.5.0 새 코드」).
 - 두 테마 모두 개요 글자 대비 4.5:1 이상, 글자 12px 이상이고 예산 검사가 둘 다 잰다([docs/view-budget.md](docs/view-budget.md)). 상태는 색과 모양(채운 원, 반원, 빈 원, 점선 원)으로 함께 구분한다.
+- 2.5.1부터 화면 CSS 의 색은 모두 토큰(`light-dark(밝은, 어두운)`)에서 나오고, 개요 밖 화면(구조, 작업 등)의 읽는 글자도 두 테마에서 4.5:1 이상이다. 예외는 캡처 그림 위 글자뿐이다. 검사: `test/theme-colors.test.mjs`.
 
 ## 좁은 화면
 
