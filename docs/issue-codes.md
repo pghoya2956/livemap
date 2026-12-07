@@ -81,6 +81,14 @@ g.issue('warn', '작업 문서', '완료 작업에 닫히지 않은 잔여 질�
 - `subject`·`anchors`·`resolutions`를 빼면 `null`·`[]`·표의 처리 값이 들어간다. 표에 없는 프로젝트 코드는 처리 기본값이 `[]`다.
 - 넷째 인자를 준 문제만 `graph.json`·`data.json` `issues[]`에 `code`·`subject`·`anchors`·`resolutions`(있으면 `judgmentDraft`)가 더해진다.
 
+## 2.5.1 새 코드
+
+장면 상태와 화면 출처의 대조 코드 하나다. 1.1.1의 `step.screen-not-live`(동작 장면에 실데이터가 아닌 화면)와 `step.screen-live-early`(planned·next 장면에 동작 화면)와 짝을 이룬다. 화면을 실데이터로 잇는 커밋이 여정 파일의 단계 상태를 고치지 않아 목업으로 남은 단계를 잡는다. 장면 경고 줄 문구는 `장면은 mock인데 화면은 모두 동작: <화면 경로, …>`이고 `subject`는 `{ kind: 'step', id: '<여정>/<단계>' }`다. 승격 접두(`tasks.`, `judgment.`, `architecture.`) 밖이라 `--strict`에서도 경고다.
+
+| 코드 | 수준 | 대상 | 처리 | 뜻 |
+|---|---|---|---|---|
+| `step.screen-live-late` | warn | 단계 | source | 장면은 mock인데 이은 화면이 모두 실데이터(라우터 어댑터 출처 `live`)다. 없는 라우트는 세지 않고(`step.route-missing`이 맡는다), 견본(`mock`, `mixed`)이나 정적(`static`) 화면이 하나라도 있으면 나지 않는다. 화면이 실제로 실데이터로 돌면 여정 파일의 단계 상태를 동작(live)으로 올린다 |
+
 ## 2.5.0 새 코드
 
 화면 테마(`map/config.json`의 `theme`) 코드 하나다. `theme` 키가 없는 프로젝트에서는 나오지 않는다. `subject`는 `{ kind: 'config', id: 'theme' }`다. 화면은 틀린 값을 쓰지 않고 `auto`(OS 설정)로 그리므로 경고이고, `--strict`에서도 경고다(승격 접두 `tasks.`, `judgment.`, `architecture.` 밖). 판정 규칙은 README 「화면 테마」.
