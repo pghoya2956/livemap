@@ -92,7 +92,7 @@ docs/product/journeys/
 
 필드 의미:
 
-- `status` — `live`(화면이 실데이터로 동작) / `mock`(화면은 있으나 고정 데이터) / `planned`(스펙은 있고 이 장면의 화면이 없음) / `next`(다음 스펙). 네 값만 쓴다. 판정 순서는 화면부터다: 그 장면을 보여주는 라우트가 코드에 있으면 `live` 아니면 `mock`이고, 라우트가 없을 때만 `planned`(스펙 있음)·`next`(스펙 없음)다. "흐름은 미착수지만 화면은 목업"은 `mock`에 note로 적는다. `planned`에 `screens`를 두면 check가 경고한다. 여정 상태는 장면에서 유도된다(전부 live면 live, 하나라도 live면 partial).
+- `status` — `live`(화면이 실데이터로 동작) / `mock`(화면은 있으나 고정 데이터) / `planned`(스펙은 있고 이 장면의 화면이 없음) / `next`(다음 스펙). 네 값만 쓴다. 판정 순서는 화면부터다: 그 장면을 보여주는 라우트가 코드에 있으면 `live` 아니면 `mock`이고, 라우트가 없을 때만 `planned`(스펙 있음)·`next`(스펙 없음)다. "흐름은 미착수지만 화면은 목업"은 `mock`에 note로 적는다. `planned`에 `screens`를 두면 check가 경고한다. `mock`인데 이은 화면이 모두 실데이터면 check가 경고한다(2.5.1, `step.screen-live-late`). 여정 상태는 장면에서 유도된다(전부 live면 live, 하나라도 live면 partial).
 - `screens` — 코드에 실제로 있는 라우트만. 없는 라우트는 `check`가 오류로 막는다. 여러 라우트를 한 장면에 둘 수 있다.
 - `apis` — 화면에서 유도되지 않는 API를 명시할 때만.
 - `capture` — `<config.captures.site>/<id>.jpg`(기본 `map/captures/<id>.jpg`). 없으면 장면 카드가 빈 칸으로 그려지고 `check`가 경고한다.
@@ -235,7 +235,7 @@ tasks 어댑터(`tasks.dir`, `tasks.index`)가 작업 폴더 문서에서 결정
 | B | 그 화면·API·함수를 다루는 검사 파일이 있음 |
 | A | 그 검사 파일 중 하나 이상이 최신 결과에서 1건 이상 돌고 실패 0(`npm run test:report`). 최신은 결과 커밋 뒤 문서 경로 밖 변경이 없다는 뜻이다(1.2.0, `test-results.md`) |
 
-`live`라고 적었는데 D가 나오면 주장이 틀린 것이다. 상태를 `mock`으로 내리거나 화면을 고친다. 상황판은 둘 중 무엇이 맞는지 판단하지 않고 어긋남만 보여준다.
+`live`라고 적었는데 D가 나오면 주장이 틀린 것이다. 상태를 `mock`으로 내리거나 화면을 고친다. 거꾸로 `mock`이라고 적었는데 화면이 모두 실데이터면 상태를 올리지 않은 것이다(2.5.1, `step.screen-live-late` 경고). 화면 연결 커밋에서 단계 상태를 `live`로 올린다. 상황판은 둘 중 무엇이 맞는지 판단하지 않고 어긋남만 보여준다.
 
 ## 로드맵과 마일스톤
 

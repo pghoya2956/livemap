@@ -71,11 +71,12 @@ test('첫 화면에 진척, 마일스톤, 특보, 기능 현황이 다 보인다
 });
 
 // 글자(2.5.0): 엔진이 정하는 글자 크기와 색이라 프로젝트 문구가 달라도 판정이 같다. 보이는 글자 요소만 센다.
-// 대비는 글자색과, 조상의 배경색을 겹쳐 칠한 값으로 잰다. 캡처 그림 위 글자(.live, .thumbs)와 밝은 바탕 배지(.badge)는 그림이나 고정 색 위라 뺀다
+// 대비는 글자색과, 조상의 배경색을 겹쳐 칠한 값으로 잰다. 캡처 그림 위 글자(.live, .thumbs)는 그림 위라 뺀다. 지도 배지(.badge)는 2.5.1 부터 토큰 색이라 잰다.
+// 2.5.1: 반투명 강조색이 color-mix 라 계산값이 color(srgb r g b / a)로 나온다. rgb() 와 같이 읽어 겹쳐 칠한다
 const textReport = (page) => page.evaluate(() => {
   const shown = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false; for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity === 0) return false; } return true; };
   const leaves = [...document.querySelectorAll('#root *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && shown(e));
-  const rgb = (v) => { const m = /rgba?\(([^)]+)\)/.exec(v); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [r, g, b, a]; };
+  const rgb = (v) => { const m = /rgba?\(([^)]+)\)/.exec(v); if (m) { const [r, g, b, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [r, g, b, a]; } const s = /color\(srgb ([^)]+)\)/.exec(v); if (!s) return null; const [r, g, b, a = 1] = s[1].split(/[ /]+/).filter(Boolean).map(Number); return [r * 255, g * 255, b * 255, a]; };
   const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const over = (t, b) => [0, 1, 2].map((i) => t[i] * t[3] + b[i] * (1 - t[3])).concat(1);
   const bgOf = (e) => { const st = []; for (let x = e; x; x = x.parentElement) { const c = rgb(getComputedStyle(x).backgroundColor); if (c && c[3] > 0) { st.push(c); if (c[3] >= 1) break; } } return st.reverse().reduce((b, c) => over(c, b), [255, 255, 255, 1]); };
@@ -83,7 +84,7 @@ const textReport = (page) => page.evaluate(() => {
   const small = leaves.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => `${name(e)} ${getComputedStyle(e).fontSize}`);
   const low = [];
   for (const e of leaves) {
-    if (e.closest('.live, .thumbs, .badge')) continue;
+    if (e.closest('.live, .thumbs')) continue;
     const cs = getComputedStyle(e), svg = e instanceof SVGElement;
     const c = rgb(svg ? cs.fill : cs.color); if (!c) continue;
     const bg = bgOf(svg ? e.closest('div, section') : e), fg = over(c, bg);

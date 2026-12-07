@@ -52,6 +52,8 @@ export const ISSUE_CODES = {
   'step.ref-unresolved': code('error', '단계', ['source']),
   'step.screen-not-live': code('error', '단계', ['source', 'code']),
   'step.screen-live-early': code('warn', '단계', ['source']),
+  // 2.5.1: 목업 장면인데 이은 화면이 모두 실데이터(docs/issue-codes.md 「2.5.1 새 코드」)
+  'step.screen-live-late': code('warn', '단계', ['source']),
   'step.no-evidence': code('error', '단계', ['source', 'code']),
   'step.review-stale': code('warn', '단계', ['source']),
   'step.warning': code(null, '단계', ['source']),

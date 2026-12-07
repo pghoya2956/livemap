@@ -157,6 +157,9 @@ function deriveStep(ctx, j, st) {
     else if (st.status === 'live' && n.source !== 'live') warnings.push(`장면은 동작인데 화면은 ${n.source}: ${n.path}`);
     else if ((st.status === 'planned' || st.status === 'next') && n.source === 'live') warnings.push(`장면은 ${st.status}인데 화면은 동작: ${n.path}`);
   }
+  // 2.5.1: 목업 장면에 이은 화면이 모두 실데이터면 여정 상태가 화면 연결을 따라오지 못한 것이다. 견본 화면이 하나라도 남으면 목업이 맞다
+  const present = screenNodes.filter((n) => n.source !== 'missing');
+  if (st.status === 'mock' && present.length && present.every((n) => n.source === 'live')) warnings.push(`장면은 mock인데 화면은 모두 동작: ${present.map((n) => n.path).join(', ')}`);
   for (const r of refNodes) {
     if ((/^(DEC|PN|P\d)-/i.test(r.ref) || r._q) && !r.task) warnings.push(`참조 미해결: ${r.ref}`);
     // 1.1.1이 인식하지 않던 접두어는 풀리지 않아도 경고(1.x 종료 코드 보호)
