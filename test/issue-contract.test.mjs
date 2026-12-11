@@ -146,10 +146,13 @@ const MINI_HOOKAPI_REDUNDANT = ['Session(/api/session)', 'Catalog(/api/catalog)'
 const MINI_HOOKAPI_ONLY = 'hookApi: Resorts(/api/resorts) 리터럴 없이 대응표로만 연결되는 화면 1: /live';
 const MINI_NEW_1_2_0 = ['△ 작업 문서: 스펙 final에 잔여 질문 절 없음', '△ router.hookapi-redundant 6건(설정 6): livemap check --json', `△ ${MINI_HOOKAPI_ONLY}`];
 const MINI_NEW_MSGS_1_2_0 = ['작업 문서: 스펙 final에 잔여 질문 절 없음', ...MINI_HOOKAPI_REDUNDANT, MINI_HOOKAPI_ONLY];
-test('SC-7 check 텍스트: mini 픽스처의 1.1.1 줄·순서·종료 코드가 그대로다(1.2.0 새 경고는 기존 줄 뒤에 더해짐)', () => {
+// 2.6.0: partial 로 돈 어댑터 둘(배포 sha 를 이력에서 못 찾음, 검사 리포트 없음)이 맨 뒤 경고로 더해진다
+const MINI_NEW_MSGS_2_6_0 = ['어댑터 일부만 읽음 deploy: 배포 sha가 main 이력에 없음(뒤처짐 계산 불가)', '어댑터 일부만 읽음 testreport: 검사 리포트 없음(npm run test:report 미실행)'];
+const MINI_NEW_2_6_0 = MINI_NEW_MSGS_2_6_0.map((m) => `△ ${m}`);
+test('SC-7 check 텍스트: mini 픽스처의 1.1.1 줄·순서·종료 코드가 그대로다(1.2.0, 2.6.0 새 경고는 기존 줄 뒤에 더해짐)', () => {
   const r = run(MINI, ['check']);
   assert.equal(r.code, 1, r.err);
-  assert.deepEqual(r.out.trimEnd().split('\n'), [...MINI_CHECK_1_1_1.slice(0, -1), ...MINI_NEW_1_2_0, MINI_CHECK_1_1_1.at(-1)]);
+  assert.deepEqual(r.out.trimEnd().split('\n'), [...MINI_CHECK_1_1_1.slice(0, -1), ...MINI_NEW_1_2_0, ...MINI_NEW_2_6_0, MINI_CHECK_1_1_1.at(-1)]);
 });
 
 test('SC-7 check --json: stdout은 JSON 하나, schema·engine·errors·warnings와 기존 줄마다 코드, 종료 코드는 텍스트와 같다', () => {
@@ -160,8 +163,8 @@ test('SC-7 check --json: stdout은 JSON 하나, schema·engine·errors·warnings
   assert.equal(j.schema, 1);
   assert.equal(j.engine, VERSION);
   assert.equal(j.errors, 5);
-  assert.equal(j.warnings, 6 + MINI_NEW_MSGS_1_2_0.length);
-  assert.equal(j.problems.length, MINI_CHECK_1_1_1.length - 1 + MINI_NEW_MSGS_1_2_0.length);
+  assert.equal(j.warnings, 6 + MINI_NEW_MSGS_1_2_0.length + MINI_NEW_MSGS_2_6_0.length);
+  assert.equal(j.problems.length, MINI_CHECK_1_1_1.length - 1 + MINI_NEW_MSGS_1_2_0.length + MINI_NEW_MSGS_2_6_0.length);
   for (const p of j.problems) {
     // judgmentDraft는 판정(judge)으로 처리할 수 있는 문제에만 붙는다(1.2.0 판정 파일)
     assert.deepEqual(Object.keys(p), ['level', 'code', 'msg', 'subject', 'anchors', 'resolutions', ...('judgmentDraft' in p ? ['judgmentDraft'] : [])], p.msg);
@@ -170,7 +173,7 @@ test('SC-7 check --json: stdout은 JSON 하나, schema·engine·errors·warnings
     assert.ok(Array.isArray(p.anchors) && Array.isArray(p.resolutions), p.msg);
   }
   // 텍스트 줄과 JSON msg가 같은 집합
-  const text = [...MINI_CHECK_1_1_1.slice(0, -1).map((l) => l.slice(2)), ...MINI_NEW_MSGS_1_2_0].sort();
+  const text = [...MINI_CHECK_1_1_1.slice(0, -1).map((l) => l.slice(2)), ...MINI_NEW_MSGS_1_2_0, ...MINI_NEW_MSGS_2_6_0].sort();
   assert.deepEqual(j.problems.map((p) => p.msg).sort(), text);
   const byMsg = Object.fromEntries(j.problems.map((p) => [p.msg, p]));
   assert.equal(byMsg['여정 하나 › 없는 라우트: 라우트 없음: /nope'].code, 'step.route-missing');

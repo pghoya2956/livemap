@@ -122,6 +122,10 @@ export const ISSUE_CODES = {
   'nav.links-too-many': code('error', '설정', ['config']),
   // 2.5.0 테마 설정(docs/issue-codes.md 「2.5.0 새 코드」). theme 키를 잘못 적었을 때만 나온다
   'config.theme-invalid': code('warn', '설정', ['config']),
+  // 2.6.0 어댑터가 읽지 못한 것(docs/issue-codes.md 「2.6.0 새 코드」). 셋 다 경고이고 승격 접두 밖이라 --strict 에서도 경고다
+  'adapter.partial': code('warn', '어댑터', ['code', 'config']),
+  'adapter.reading-partial': code('warn', '어댑터', ['code', 'source']),
+  'adapter.duplicate-add': code('warn', '어댑터', ['code']),
 };
 export const NEW_CODES = new Set(Object.keys(ISSUE_CODES).filter((c) => ISSUE_CODES[c].isNew));
 

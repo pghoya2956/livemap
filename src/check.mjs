@@ -17,6 +17,7 @@ const ROADMAP_PROBLEM = [[/^장면 없음/, 'roadmap.scene-missing'], [/^작업 
 const MILESTONE_PROBLEM = [[/: id 없음$/, 'milestone.no-id'], [/^마일스톤 id 중복/, 'milestone.duplicate-id'], [/: 알 수 없는 상태 /, 'milestone.unknown-status'], [/: 날짜 형식 /, 'milestone.bad-date']];
 const MILESTONE_WARNING = [[/: 완료인데 미완료 항목/, 'milestone.done-open-items'], [/: 항목이 모두 완료인데 상태/, 'milestone.all-items-done'], [/: 진행 항목이 있는데 상태/, 'milestone.running-items'], [/: 묶인 항목 없음$/, 'milestone.no-items'], [/: 완료일과 상태가 맞지 않음$/, 'milestone.completed-on-mismatch']];
 const pick = (rules, text, fallback) => rules.find(([re]) => re.test(text))?.[1] || fallback;
+const countList = (o) => Object.entries(o).map(([k, n]) => `${k} ${n}`).join(', ');
 
 // 이슈 계약 모양의 문제 목록: { level, code, msg, subject, anchors, resolutions }
 export function checkProblems(d, cfg) {
@@ -164,6 +165,17 @@ export function checkProblems(d, cfg) {
     const p = problem(i.level, i.code || 'adapter.issue', `${i.label}: ${i.message}`, { subject: i.subject ?? null, anchors: i.anchors || [], resolutions: i.resolutions || [] });
     if (i.judgmentDraft) p.judgmentDraft = i.judgmentDraft;
     out.push(p);
+  }
+  // 어댑터가 읽지 못한 것(2.6.0): partial 반환, 어댑터가 적은 partial 읽기 상태, 같은 어댑터의 다시 add. 모두 경고이고 --strict 에서도 경고다. 기존 줄 순서를 지키려고 맨 뒤에 둔다.
+  // 워크스페이스 단계가 남긴 repo:<path> 항목은 repos.* 코드가 맡으므로 뺀다
+  for (const a of d.adapters) {
+    if (a.name.startsWith('repo:')) continue;
+    const as = subj('adapter', a.name);
+    if (a.status === 'partial') warn('adapter.partial', `어댑터 일부만 읽음 ${a.name}: ${a.error}`, as);
+    const rp = a.readingPartial;
+    if (rp) warn('adapter.reading-partial', `어댑터 ${a.name} 읽기 상태 partial ${rp.count}건(${countList(rp.fields)}). 예: ${rp.samples.map((x) => `${x.kind} ${x.id} ${x.field}${x.note ? `(${x.note})` : ''}`).join(', ')}`, as);
+    const da = a.duplicateAdds;
+    if (da) warn('adapter.duplicate-add', `어댑터 ${a.name} 가 같은 노드를 다시 add ${da.count}건(${countList(da.kinds)}). 앞 값을 덮어씀. 예: ${da.samples.slice(0, 3).map((x) => `${x.kind} ${x.id}(${x.first} → ${x.again})`).join(', ')}`, as);
   }
   return out;
 }

@@ -81,6 +81,16 @@ g.issue('warn', '작업 문서', '완료 작업에 닫히지 않은 잔여 질�
 - `subject`·`anchors`·`resolutions`를 빼면 `null`·`[]`·표의 처리 값이 들어간다. 표에 없는 프로젝트 코드는 처리 기본값이 `[]`다.
 - 넷째 인자를 준 문제만 `graph.json`·`data.json` `issues[]`에 `code`·`subject`·`anchors`·`resolutions`(있으면 `judgmentDraft`)가 더해진다.
 
+## 2.6.0 새 코드
+
+어댑터가 읽지 못한 것을 `check`에 올리는 코드 셋이다. 2.5.1까지 `check`는 어댑터 상태 가운데 `failed`만 오류(`adapter.failed`)로 냈고, partial 반환과 `props.reading` partial, 같은 `(kind, id)`를 다시 add 해 덮어쓴 일은 `check`에 닿지 않았다. `subject`는 `{ kind: 'adapter', id: '<어댑터 이름>' }`이다. 셋 다 경고이고 승격 접두(`tasks.`, `judgment.`, `architecture.`) 밖이라 `--strict`에서도 경고다. 기존 줄 순서를 지키려고 `check` 출력 맨 뒤(어댑터가 `g.issue`로 낸 문제 다음)에 어댑터 실행 순서대로 붙는다. 워크스페이스 단계가 남기는 `repo:<path>` 항목은 `repos.*` 코드가 맡아 세지 않는다. 메시지 권고와 세지 않는 경우는 `adapter-contract.md` 「못 읽은 것 알리기(2.6.0)」.
+
+| 코드 | 수준 | 대상 | 처리 | 뜻 |
+|---|---|---|---|---|
+| `adapter.partial` | warn | 어댑터 | code·config | 어댑터가 partial 문자열을 돌려줬다. 문구는 `어댑터 일부만 읽음 <이름>: <메시지>`다. 메시지에 후보 수와 못 읽은 수를 담으라고 권한다(「후보 10 중 3 못 읽음」) |
+| `adapter.reading-partial` | warn | 어댑터 | code·source | 어댑터가 실행 중에 노드 `props.reading`에 partial을 적었다. 그 값을 적은 어댑터마다 한 줄이고 필드별 수와 표본 셋을 싣는다. 엔진 연결 단계가 적는 화면 `apis`는 `router.unknown-api`가 맡는다 |
+| `adapter.duplicate-add` | warn | 어댑터 | code | 같은 어댑터가 자기가 만든 노드를 출처가 다른 같은 `(kind, id)`로 다시 add 해 겹친 props 를 덮었다. 종류별 수와 표본 셋(`<kind> <id>(<첫 출처> → <다시 넣은 출처>)`)을 싣는다. 다른 어댑터의 덧붙이기, 출처 없는 참조 add, 같은 출처의 반복, 엔진 단계의 보강은 세지 않는다 |
+
 ## 2.5.1 새 코드
 
 장면 상태와 화면 출처의 대조 코드 하나다. 1.1.1의 `step.screen-not-live`(동작 장면에 실데이터가 아닌 화면)와 `step.screen-live-early`(planned·next 장면에 동작 화면)와 짝을 이룬다. 화면을 실데이터로 잇는 커밋이 여정 파일의 단계 상태를 고치지 않아 목업으로 남은 단계를 잡는다. 장면 경고 줄 문구는 `장면은 mock인데 화면은 모두 동작: <화면 경로, …>`이고 `subject`는 `{ kind: 'step', id: '<여정>/<단계>' }`다. 승격 접두(`tasks.`, `judgment.`, `architecture.`) 밖이라 `--strict`에서도 경고다.

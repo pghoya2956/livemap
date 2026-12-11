@@ -84,8 +84,8 @@ test('SC-12 derive·check: data.json issues와 check 줄, error만 오류 수에
   ]);
   const before = check(base.data, base.cfg);
   const after = check(data, cfg);
-  // 연결 단계 경고(hookApi: …)는 모든 어댑터 뒤에 나오므로 어댑터 이슈 순서 비교에서 뺀다
-  assert.deepEqual(after.filter((p) => !p.msg.startsWith('hookApi: ')).slice(-2), [{ level: 'warn', msg: '표본 경고: 결정 대기가 오래됨' }, { level: 'error', msg: '표본 오류: 필수 항목 없음' }]);
+  // 연결 단계 경고(hookApi: …)는 모든 어댑터 뒤에 나오므로 어댑터 이슈 순서 비교에서 뺀다. 2.6.0 어댑터 상태 경고(어댑터 …)는 맨 뒤에 붙으므로 함께 뺀다
+  assert.deepEqual(after.filter((p) => !p.msg.startsWith('hookApi: ') && !p.msg.startsWith('어댑터 ')).slice(-2), [{ level: 'warn', msg: '표본 경고: 결정 대기가 오래됨' }, { level: 'error', msg: '표본 오류: 필수 항목 없음' }]);
   const errors = (ps) => ps.filter((p) => p.level === 'error').length;
   assert.equal(errors(after), errors(before) + 1);
 });
