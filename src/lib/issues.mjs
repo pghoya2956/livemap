@@ -126,6 +126,9 @@ export const ISSUE_CODES = {
   'adapter.partial': code('warn', '어댑터', ['code', 'config']),
   'adapter.reading-partial': code('warn', '어댑터', ['code', 'source']),
   'adapter.duplicate-add': code('warn', '어댑터', ['code']),
+  // 2.6.0 캡처 파일 검사. 파일 바이트(sha256)와 JPEG SOF 머리만 본다
+  'capture.duplicate': code('warn', '단계', ['source']),
+  'capture.too-small': code('warn', '단계', ['source']),
 };
 export const NEW_CODES = new Set(Object.keys(ISSUE_CODES).filter((c) => ISSUE_CODES[c].isNew));
 

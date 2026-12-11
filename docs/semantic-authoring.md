@@ -95,7 +95,7 @@ docs/product/journeys/
 - `status` — `live`(화면이 실데이터로 동작) / `mock`(화면은 있으나 고정 데이터) / `planned`(스펙은 있고 이 장면의 화면이 없음) / `next`(다음 스펙). 네 값만 쓴다. 판정 순서는 화면부터다: 그 장면을 보여주는 라우트가 코드에 있으면 `live` 아니면 `mock`이고, 라우트가 없을 때만 `planned`(스펙 있음)·`next`(스펙 없음)다. "흐름은 미착수지만 화면은 목업"은 `mock`에 note로 적는다. `planned`에 `screens`를 두면 check가 경고한다. `mock`인데 이은 화면이 모두 실데이터면 check가 경고한다(2.5.1, `step.screen-live-late`). 여정 상태는 장면에서 유도된다(전부 live면 live, 하나라도 live면 partial).
 - `screens` — 코드에 실제로 있는 라우트만. 없는 라우트는 `check`가 오류로 막는다. 여러 라우트를 한 장면에 둘 수 있다.
 - `apis` — 화면에서 유도되지 않는 API를 명시할 때만.
-- `capture` — `<config.captures.site>/<id>.jpg`(기본 `map/captures/<id>.jpg`). 없으면 장면 카드가 빈 칸으로 그려지고 `check`가 경고한다.
+- `capture` — `<config.captures.site>/<id>.jpg`(기본 `map/captures/<id>.jpg`). 없으면 장면 카드가 빈 칸으로 그려지고 `check`가 경고한다. 2.6.0부터 첫 화면이 다른 장면의 캡처와 바이트가 같거나(`capture.duplicate`) 그림이 320×200 보다 작으면(`capture.too-small`) 경고한다.
 - `refs` — `DEC-nn`·`PN-nn` 등 작업 문서 번호(정의한 작업으로 자동 연결), `<작업 폴더>#<번호>` 한정 참조(1.2.0부터), 위키 결정 slug(`decisions/<slug>.md`). 해결되지 않는 DEC/PN·한정 참조는 오류다. 규칙은 아래 「번호 참조와 한정 참조」.
 - `reviewedAt` — 사람이 이 장면을 마지막으로 확인한 날. 그 뒤 화면 파일이 바뀌면 "확인 필요" 경고가 뜬다. 상태를 바꿀 때 같이 갱신한다.
 - `actor` — 장면 단위 배우가 여정 배우와 다를 때만(예: 예약 여정 안의 "리조트 접수함").
