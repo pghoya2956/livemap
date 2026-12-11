@@ -2,6 +2,36 @@
 
 버전마다 `## [X.Y.Z] - YYYY-MM-DD` 절을 둔다. 릴리스 워크플로가 태그 버전의 절이 있는지 확인한다.
 
+## [2.6.0] - 2026-12-11
+
+상황판이 조용히 넘기던 신호 넷을 드러낸다. 개요 진척이 여정에 적은 단계만 센다는 사실과 여정 밖 화면 수를 보이고, 어댑터가 일부만 읽었거나 같은 노드를 덮어쓴 일과 캡처 파일의 이상을 `check` 경고로 낸다. API 경로 칸에 메서드가 두 번 찍히던 것을 고친다. 설정 변경은 없고 새 경고는 모두 warn 이라 종료 코드는 바뀌지 않는다.
+
+### 고침
+
+- **API 줄 「GET GET」**: 같은 경로가 다른 메서드로 다시 나오면 어댑터가 api 노드 id 를 `METHOD 경로`로 짓는데, 파생이 id 를 경로 칸(`apis[].path`, 단계 `apiNodes[].path`)에 그대로 넣어 단계 상세가 `GET GET /api/…`를, 더보기 › 서버 표가 경로 칸에 `GET /api/…`를 그렸다. 이제 `path`는 id 에서 메서드를 뗀 경로(`apiPathOf`)이고 id 는 새 키 `id`에 싣는다. 단계 API 노드 찾기, 검사 통과 등급, 고아 API 목록은 id 를 쓴다. 어댑터 계약(id 를 「경로」로 적음)과 시맨틱 스키마(「method+path」)의 어긋남도 「경로, 같은 경로의 둘째 메서드부터 `METHOD 경로`」로 맞췄다. 검사: `test/api-path.test.mjs`.
+- **진척의 범위**: 개요 진척은 여정에 적은 단계만 세는데 여정 밖 화면 수는 더보기와 `check`에만 있었다. 진척 계기 글자를 「전체 동작 단계」에서 「여정 단계 중 동작」으로 바꾸고, 여정 밖 화면이 있으면 진척 패널 맨 아래 줄(「여정 밖 화면 94」)과 전광판 「실데이터 화면」 옆(「여정 밖 94」)에 그 수를 보인다. 여정 밖 화면 2개를 더한 mini 사본에서 예산 검사 여섯 프로젝트가 통과한다. 검사: `test/overview-coverage.test.mjs`.
+- **참조 migrations 어댑터**는 뒤 migration 이 같은 테이블이나 함수를 다시 만들면(`create table if not exists`, `create or replace function`) `g.get`으로 찾아 props 만 합친다. 값은 2.5.1 과 같고(첫 출처, 뒤 파일 값) 아래 `adapter.duplicate-add`에 걸리지 않는다.
+
+### 더함
+
+- **개요 `counts.screensInJourney`**: 여정 단계가 가리키는 화면 수(`data.json` `coverage.screens.inJourney`). `counts.screens`에서 빼면 여정 밖 화면 수다. 형식은 `ui/index.d.ts`의 `Counts`.
+- **요약 줄의 여정 밖 화면**: `overview.json` `line`이 여정 밖 화면이 있으면 화면 뒤에 `여정 밖 화면 N`을 붙인다. 0이면 2.5.1 줄 그대로다.
+- **이슈 코드 `adapter.partial`**: warn, 처리 `code`·`config`, 대상 `{ kind: 'adapter', id: '<이름>' }`. 어댑터가 partial 문자열을 돌려주면 `어댑터 일부만 읽음 <이름>: <메시지>`를 낸다. 2.5.1까지는 더보기 › 이 상황판에만 남았다.
+- **이슈 코드 `adapter.reading-partial`**: warn, 처리 `code`·`source`. 어댑터가 실행 중에 노드 `props.reading`에 partial 을 적으면 그 어댑터마다 한 줄로 필드별 수와 표본 셋을 낸다. 생성물 `adapters[]` 항목에 `readingPartial`(`{ count, fields, samples }`)이 있을 때만 실린다.
+- **이슈 코드 `adapter.duplicate-add`**: warn, 처리 `code`. 같은 어댑터가 자기가 만든 노드를 출처(`src`)가 다른 같은 `(kind, id)`로 다시 add 하면 그래프가 덮기 전에 기록하고 종류별 수와 표본 셋(`screen /a(App.tsx:12 → App.tsx:40)`)을 낸다. 다른 어댑터의 덧붙이기(router 의 api 에 bff 가 method 를 더함), 출처 없는 참조 add, 같은 출처의 반복, 어댑터 밖 엔진 단계(워크스페이스, 연결, 다리, 구조)의 보강은 세지 않는다. 생성물 `adapters[]` 항목에 `duplicateAdds`(`{ count, kinds, samples }`)가 있을 때만 실린다.
+- **이슈 코드 `capture.duplicate`**: warn, 처리 `source`, 대상 단계. 서로 다른 캡처 파일 둘의 바이트(sha256)가 같고 두 파일을 쓰는 장면의 첫 화면 라우트가 겹치지 않으면 낸다. 같은 첫 화면을 공유하는 장면들과 한 캡처 id 를 여러 장면이 쓰는 것은 세지 않는다.
+- **이슈 코드 `capture.too-small`**: warn, 처리 `source`, 대상 단계. 캡처 JPEG 의 SOF 머리에 적힌 크기가 320×200 아래면 파일마다 한 건 낸다. 해시는 `node:crypto`, 크기는 머리만 읽어 런타임 의존은 그대로 0이다.
+- **어댑터 계약 「못 읽은 것 알리기(2.6.0)」**: partial 메시지에는 「후보 10 중 3 못 읽음」처럼 찾은 후보 수와 못 읽은 수를 담으라고 권한다. 새 코드 다섯의 뜻은 `docs/issue-codes.md` 「2.6.0 새 코드」. 검사: `test/adapter-signals.test.mjs`, `test/capture-check.test.mjs`.
+
+### 값이 바뀌는 것
+
+- 설정 변경 없이 돈다. `engine`은 그대로 `2`다. 새 경고 다섯은 모두 warn 이고 승격 접두 밖이라 `--strict`에서도 경고다. 종료 코드는 바뀌지 않는다.
+- partial 로 도는 어댑터가 있는 프로젝트는 `check` 끝에 `△ 어댑터 일부만 읽음 …` 줄이 어댑터마다 하나 늘어난다. git 이력이 없는 사본(`git 없음`), 리포트를 만들지 않은 `testreport`, 배포 sha 를 이력에서 못 찾은 `deploy`(기존 `deploy.behind-unknown`과 함께 나온다)가 흔한 예다. 작업 문서를 일부 못 읽은 프로젝트는 기존 `tasks.*` 경고 뒤에 `adapter.reading-partial` 요약 한 줄이 더해진다.
+- 같은 어댑터가 출처가 다른 두 선언을 같은 id 로 넣던 프로젝트 어댑터는 `adapter.duplicate-add`가 난다. 뒤 선언이 앞 선언을 고치는 것이 정상이면 `g.get`으로 찾아 props 만 합친다(참조 migrations 어댑터와 같은 방법).
+- `data.json` `apis[]`와 단계 `apiNodes[]`에 `id`가 더해지고, id 가 `METHOD 경로`인 항목의 `path`가 메서드를 뗀 경로로 바뀐다. `path`를 노드 id 로 쓰던 바깥 도구는 `id`를 읽는다. `orphans.apis`와 화면 `apis`는 전처럼 id 다.
+- 개요 `counts`에 `screensInJourney`가 더해진다. 진척 계기 글자가 모든 프로젝트에서 「여정 단계 중 동작」으로 바뀐다.
+- 캡처를 쓰는 프로젝트는 빌드가 캡처 파일을 한 번씩 읽는다(해시와 머리). 단색 그림을 바이트 대비 픽셀 수로 잡는 검사는 문턱이 인코더 설정에 따라 달라 넣지 않았다(근거는 `docs/issue-codes.md` 「2.6.0 새 코드」).
+
 ## [2.5.1] - 2026-12-08
 
 밝은 테마에서 어두운 테마 색에 고정돼 있던 반투명 강조색과 지도 배지를 토큰으로 옮기고, 어두운 테마에서 대비가 2.3:1 이던 글자를 고친다. `check`에 목업 단계의 화면이 모두 실데이터인 경우를 잡는 경고를 더한다. 설정 변경은 없다.

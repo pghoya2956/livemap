@@ -24,6 +24,7 @@ import { architectureStage } from './architecture.mjs';
 import { architectureOutputs } from './reporters/architecture-md.mjs';
 import { applyStrict, problemsJson, sortProblems, textLines } from './lib/issues.mjs';
 import { workspaceStage, DRIFT_CODES } from './workspace.mjs';
+import { captureIssues } from './lib/captures.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const PKG_ROOT = resolve(here, '..');
@@ -93,6 +94,9 @@ export async function buildGraph(root = process.cwd(), { semantic = null, worksp
   try { architectureStage(g, fs, cfg, sem); } catch (e) { g.issue('error', '구조 단계', String(e?.message || e)); }
   const captureExists = (id) => (id && fs.has(`${capturesDir(cfg)}/${id}.jpg`) ? `${id}.jpg` : null);
   const data = derive(g, sem, cfg, { captureExists, repos: ws?.repos ?? null });
+  // 캡처 검사(2.6.0): 장면이 쓰는 캡처 파일의 바이트가 첫 화면이 다른 장면과 같거나 그림이 하한보다 작으면 경고 이슈로 남긴다(check 가 본다)
+  const capIssues = captureIssues(data.semantic.journeys, (file) => readFileSync(fs.abs(`${capturesDir(cfg)}/${file}`)), capturesDir(cfg));
+  if (capIssues.length) { for (const args of capIssues) g.issue(...args); data.issues = g.issues.map((i) => ({ ...i })); }
   // 구조 산출물(2.1.0): architecture.md 본문·architecture.json·스킬 사본을 만들고 상한·낡음 판정을 이슈로 남긴다(check 가 본다). 절이 없는 프로젝트는 null
   const outputs = architectureOutputs(g, data, cfg, fs, { version: VERSION });
   if (outputs) { for (const i of outputs.issues) g.issue(i.level, i.label, i.message, i.detail); data.issues = g.issues.map((i) => ({ ...i })); }

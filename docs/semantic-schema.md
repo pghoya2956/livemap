@@ -13,7 +13,7 @@
 | journey | 손(여정 정본: 역할별 md 디렉터리 또는 journeys.json) | id | 한 배우가 한 목표를 이루는 흐름. 스토리 맵의 backbone 한 칸 |
 | step | 손 | journey/step | 여정 안의 한 장면. intent(사용자가 원하는 것)·status·capture |
 | screen | 생성(라우터) | route path | 화면 하나. 페이지 파일, 데이터 출처(live/mock/mixed), 호출 API, 검사, 마지막 변경 |
-| api | 생성(BFF) | method+path | 서버 진입점. 호출하는 DB 함수·Auth |
+| api | 생성(BFF) | 경로. 같은 경로가 다른 메서드로 다시 나오면 둘째부터 `METHOD 경로`(`adapter-contract.md` 「노드 종류와 엣지」) | 서버 진입점. 메서드, 호출하는 DB 함수·Auth |
 | function | 생성(migration) | name | DB 함수. 읽고 쓰는 테이블, BFF 사용 여부 |
 | table | 생성(migration) | schema.name | 저장 구조 |
 | migration | 생성(migration) | file | migration 파일 하나. 만드는 테이블·함수, grant·RLS 수, 마지막 변경 |

@@ -122,6 +122,13 @@ export const ISSUE_CODES = {
   'nav.links-too-many': code('error', '설정', ['config']),
   // 2.5.0 테마 설정(docs/issue-codes.md 「2.5.0 새 코드」). theme 키를 잘못 적었을 때만 나온다
   'config.theme-invalid': code('warn', '설정', ['config']),
+  // 2.6.0 어댑터가 읽지 못한 것(docs/issue-codes.md 「2.6.0 새 코드」). 셋 다 경고이고 승격 접두 밖이라 --strict 에서도 경고다
+  'adapter.partial': code('warn', '어댑터', ['code', 'config']),
+  'adapter.reading-partial': code('warn', '어댑터', ['code', 'source']),
+  'adapter.duplicate-add': code('warn', '어댑터', ['code']),
+  // 2.6.0 캡처 파일 검사. 파일 바이트(sha256)와 JPEG SOF 머리만 본다
+  'capture.duplicate': code('warn', '단계', ['source']),
+  'capture.too-small': code('warn', '단계', ['source']),
 };
 export const NEW_CODES = new Set(Object.keys(ISSUE_CODES).filter((c) => ISSUE_CODES[c].isNew));
 

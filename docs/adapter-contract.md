@@ -11,7 +11,7 @@ g.badge('빚과 어긋남', `미선언 ${undeclared} · 직접 goto ${baseline}`
 ```
 
 - 줄바꿈·연속 공백은 한 칸으로 접고 60자에서 자른다. 빈 글자를 주면 그 어댑터만 `failed`가 된다.
-- 요약 줄의 기존 항목(장면·화면·커밋·미배포·경고) 뒤에 어댑터 실행 순서대로 붙는다. `data.json`·`overview.json`의 `badges[]`에도 `{ label, text, adapter }`로 실린다.
+- 요약 줄의 기존 항목(장면·화면·여정 밖 화면·커밋·미배포·경고) 뒤에 어댑터 실행 순서대로 붙는다. `data.json`·`overview.json`의 `badges[]`에도 `{ label, text, adapter }`로 실린다.
 - 모르는 값은 0으로 적지 않는다. "측정 안 됨"이나 `?`로 적어 빈 값과 0을 가른다.
 
 ## 시그니처
@@ -21,7 +21,7 @@ g.badge('빚과 어긋남', `미선언 ${undeclared} · 직접 goto ${baseline}`
 export default function name(g, fs, cfg) {
   // ... 노드·엣지 추가
   return null;                 // 정상
-  // return '설명';            // partial: 일부만 읽음(예: 파일 없음). 생성은 계속되고 더보기 > 이 상황판의 어댑터 상태에 남는다
+  // return '후보 10 중 3 못 읽음'; // partial: 일부만 읽음. 생성은 계속되고 더보기 > 이 상황판의 어댑터 상태와 check 경고(2.6.0)에 남는다
   // throw new Error('…');     // failed: 개요 특보 "자료 일부 누락" + check 오류. 그래도 다른 어댑터는 돈다
 }
 ```
@@ -29,6 +29,16 @@ export default function name(g, fs, cfg) {
 - `g` — 그래프. `g.add(kind, id, label, props, src)`, `g.link(fromKind, fromId, edgeKind, toKind, toId)`, `g.get`, `g.of(kind)`, `g.in`, `g.out`, `g.issue(level, label, message, detail?)`(1.1.0부터, 넷째 인자는 1.2.0부터).
 - `fs` — 저장소 접근. `read(rel)`, `has(rel)`, `isDir(rel)`, `walk(dir, pred)`, `ls(dir)`, `git(...args)`(실패 시 빈 문자열), `hasGit()`, `resolveRef(name)`(main → origin/main → HEAD), `lastCommit(rel)`, `lineOf(text, needle)`.
 - `cfg` — `map/config.json` 전체. 자기 키(`cfg.<name>`)만 읽고, 다른 어댑터의 키는 `?.`로 방어한다.
+
+## 못 읽은 것 알리기(2.6.0)
+
+어댑터가 후보 일부를 읽지 못했거나 두 선언을 한 노드로 합쳤으면 그 사실이 `check`까지 닿아야 한다. 2.5.1까지 partial 반환은 더보기 › 이 상황판에, `props.reading` partial은 화면 값 뒤 「?」로만 남았고, 같은 `(kind, id)`를 다시 add 한 일은 어디에도 남지 않았다. 2.6.0부터 셋 모두 `check` 경고다.
+
+- partial 메시지에는 수를 담는다. 「후보 10 중 3 못 읽음」처럼 찾은 후보 수와 못 읽은 수를 적고, 가능하면 무엇을 못 읽었는지(「다른 클래스 상수로 적은 경로 2」) 덧붙인다. 「일부 못 읽음」만 적으면 `check`를 읽는 사람이 규모를 모르고, 바닥값(`floors`)을 실제 수에 맞출 근거도 없다.
+- partial 반환은 `adapter.partial` 경고 `△ 어댑터 일부만 읽음 <이름>: <메시지>`로 나온다.
+- 어댑터가 노드에 적은 `props.reading` partial은 그 값을 적은 어댑터마다 `adapter.reading-partial` 경고 한 줄로 묶여 나온다. 필드별 수(`test.count 3`)와 표본 셋(노드 id, 필드, 이유 문장 앞 60자)을 싣는다. 엔진 연결 단계가 적는 화면 `apis`는 `router.unknown-api`가 맡아 세지 않는다.
+- 같은 어댑터가 자기가 만든 노드를 출처(`src`)가 다른 같은 `(kind, id)`로 다시 add 하면 `adapter.duplicate-add` 경고다. 겹친 props 는 뒤 값이 덮으므로 앞 선언이 사라진다. 종류별 수와 표본 셋(`screen /a(App.tsx:12 → App.tsx:40)`)을 싣는다. 세지 않는 것은 다른 어댑터의 덧붙이기(아래 「어디에 두나」), 출처 없는 참조 add(`g.add('function', f, f)`), 같은 출처의 반복, 어댑터 밖 엔진 단계(워크스페이스, 연결, 다리, 구조 단계)의 보강이다.
+- 셋 다 경고라 종료 코드는 바뀌지 않는다. 승격 접두(`tasks.`, `judgment.`, `architecture.`) 밖이라 `--strict`에서도 경고다. 생성물에는 `adapters[]` 항목에 `readingPartial`(`{ count, fields, samples }`)과 `duplicateAdds`(`{ count, kinds, samples }`)가 있을 때만 실린다. 코드의 뜻은 `issue-codes.md` 「2.6.0 새 코드」.
 
 ## 오류·경고 보고(g.issue)
 
@@ -86,7 +96,7 @@ g.issue('warn', '작업 문서', '완료 작업에 닫히지 않은 잔여 질�
 
 엔진은 `config.adapters`의 이름마다 프로젝트 `map/adapters/<name>.mjs`를 먼저 찾고, 없으면 패키지에 딸린 참조 어댑터(`src/adapters/<name>.mjs`)를 쓴다. 프로젝트 파일이 참조 어댑터와 이름이 같으면 `build`·`check`가 "프로젝트 어댑터가 참조 어댑터를 가림: <name>" 한 줄을 알린다. 참조 어댑터의 결함은 엔진 저장소에서 고치고, 프로젝트만의 스택은 다른 이름의 프로젝트 어댑터로 둔다.
 
-같은 `(kind, id)`를 두 번 `add`하면 props가 병합되고 첫 `src`가 남는다. 그래서 router가 만든 `api` 노드에 bff가 method·calls를 덧붙일 수 있다.
+같은 `(kind, id)`를 두 번 `add`하면 props가 병합되고 첫 `src`가 남는다. 그래서 router가 만든 `api` 노드에 bff가 method·calls를 덧붙일 수 있다. 같은 어댑터가 출처가 다른 두 선언을 같은 id 로 넣으면 2.6.0부터 `adapter.duplicate-add` 경고다(위 「못 읽은 것 알리기」). 뒤 선언이 앞 선언을 고치는 것이 정상이면(migrations 의 `create or replace function`) `g.get`으로 찾아 props 만 합친다.
 
 ## 출처(src)를 반드시 남긴다
 
@@ -97,7 +107,7 @@ g.issue('warn', '작업 문서', '완료 작업에 닫히지 않은 잔여 질�
 | kind | id | 만드는 어댑터 |
 |---|---|---|
 | screen | 라우트 경로 | router |
-| api | 경로(`/api/x`, `:id` 허용) | router(호출 측), bff(선언 측) |
+| api | 경로(`/api/x`, `:id` 허용). 같은 경로가 다른 메서드로 다시 나오면 둘째부터 `METHOD 경로`(`GET /api/x`). 파생 뷰(`apis[]`, 단계 `apiNodes[]`)는 이 id 를 `id`에, 메서드를 뗀 경로를 `path`에 싣는다(2.6.0) | router(호출 측), bff(선언 측) |
 | function | DB 함수 짧은 이름 | bff, migrations |
 | table | `schema.table` | migrations |
 | migration | 파일명 | migrations |
@@ -161,7 +171,7 @@ g.badge('빚과 어긋남', `미선언 ${undeclared} · 직접 goto ${baseline}`
 ```
 
 - 줄바꿈·연속 공백은 한 칸으로 접고 60자에서 자른다. 빈 글자를 주면 그 어댑터만 `failed`가 된다.
-- 요약 줄의 기존 항목(장면·화면·커밋·미배포·경고) 뒤에 어댑터 실행 순서대로 붙는다. `data.json`·`overview.json`의 `badges[]`에도 `{ label, text, adapter }`로 실린다.
+- 요약 줄의 기존 항목(장면·화면·여정 밖 화면·커밋·미배포·경고) 뒤에 어댑터 실행 순서대로 붙는다. `data.json`·`overview.json`의 `badges[]`에도 `{ label, text, adapter }`로 실린다.
 - 모르는 값은 0으로 적지 않는다. "측정 안 됨"이나 `?`로 적어 빈 값과 0을 가른다.
 
 ## 시그니처
@@ -171,7 +181,7 @@ g.badge('빚과 어긋남', `미선언 ${undeclared} · 직접 goto ${baseline}`
 export default function name(g, fs, cfg) {
   // ... 노드·엣지 추가
   return null;                 // 정상
-  // return '설명';            // partial: 일부만 읽음(예: 파일 없음). 생성은 계속되고 더보기 > 이 상황판의 어댑터 상태에 남는다
+  // return '후보 10 중 3 못 읽음'; // partial: 일부만 읽음. 생성은 계속되고 더보기 > 이 상황판의 어댑터 상태와 check 경고(2.6.0)에 남는다
   // throw new Error('…');     // failed: 개요 특보 "자료 일부 누락" + check 오류. 그래도 다른 어댑터는 돈다
 }
 ```
@@ -236,7 +246,7 @@ g.issue('warn', '작업 문서', '완료 작업에 닫히지 않은 잔여 질�
 
 엔진은 `config.adapters`의 이름마다 프로젝트 `map/adapters/<name>.mjs`를 먼저 찾고, 없으면 패키지에 딸린 참조 어댑터(`src/adapters/<name>.mjs`)를 쓴다. 프로젝트 파일이 참조 어댑터와 이름이 같으면 `build`·`check`가 "프로젝트 어댑터가 참조 어댑터를 가림: <name>" 한 줄을 알린다. 참조 어댑터의 결함은 엔진 저장소에서 고치고, 프로젝트만의 스택은 다른 이름의 프로젝트 어댑터로 둔다.
 
-같은 `(kind, id)`를 두 번 `add`하면 props가 병합되고 첫 `src`가 남는다. 그래서 router가 만든 `api` 노드에 bff가 method·calls를 덧붙일 수 있다.
+같은 `(kind, id)`를 두 번 `add`하면 props가 병합되고 첫 `src`가 남는다. 그래서 router가 만든 `api` 노드에 bff가 method·calls를 덧붙일 수 있다. 같은 어댑터가 출처가 다른 두 선언을 같은 id 로 넣으면 2.6.0부터 `adapter.duplicate-add` 경고다(위 「못 읽은 것 알리기」). 뒤 선언이 앞 선언을 고치는 것이 정상이면(migrations 의 `create or replace function`) `g.get`으로 찾아 props 만 합친다.
 
 ## 출처(src)를 반드시 남긴다
 
@@ -247,7 +257,7 @@ g.issue('warn', '작업 문서', '완료 작업에 닫히지 않은 잔여 질�
 | kind | id | 만드는 어댑터 |
 |---|---|---|
 | screen | 라우트 경로 | router |
-| api | 경로(`/api/x`, `:id` 허용) | router(호출 측), bff(선언 측) |
+| api | 경로(`/api/x`, `:id` 허용). 같은 경로가 다른 메서드로 다시 나오면 둘째부터 `METHOD 경로`(`GET /api/x`). 파생 뷰(`apis[]`, 단계 `apiNodes[]`)는 이 id 를 `id`에, 메서드를 뗀 경로를 `path`에 싣는다(2.6.0) | router(호출 측), bff(선언 측) |
 | function | DB 함수 짧은 이름 | bff, migrations |
 | table | `schema.table` | migrations |
 | migration | 파일명 | migrations |

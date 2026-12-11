@@ -10,15 +10,22 @@ export const EDGE_KINDS = ['has_step', 'shows', 'uses', 'calls', 'invokes', 'tou
 
 export class Graph {
   // architecture: graphify 어댑터와 다리 단계가 남기는 구조 통계(graph.json 에는 싣지 않고 파생이 data.json 에 싣는다). 어댑터가 돌지 않으면 null
-  constructor() { this.nodes = new Map(); this.edges = []; this.edgeIndex = new Map(); this.adapters = []; this.issues = []; this.badges = []; this.adapter = null; this.architecture = null; }
+  // creators·duplicateAdds(2.6.0): 노드를 처음 만든 어댑터 이름과, 같은 어댑터가 출처가 다른 같은 (kind, id)를 다시 add 한 기록. graph.json 에는 싣지 않고 runAdapter 가 어댑터 항목에 요약한다
+  constructor() { this.nodes = new Map(); this.edges = []; this.edgeIndex = new Map(); this.adapters = []; this.issues = []; this.badges = []; this.adapter = null; this.architecture = null; this.creators = new Map(); this.duplicateAdds = new Map(); }
   key(kind, id) { return `${kind}:${id}`; }
   add(kind, id, label, props = {}, src = null) {
     if (!NODE_KINDS.includes(kind)) throw new Error(`unknown node kind ${kind}`);
     const k = this.key(kind, id);
     const existing = this.nodes.get(k);
-    if (existing) { Object.assign(existing.props, props); if (src && !existing.src) existing.src = src; return existing; }
+    if (existing) {
+      // 다시 add(2.6.0): 같은 어댑터가 자기가 만든 노드를 다른 출처로 또 add 하면 두 선언이 한 노드로 합쳐지고 겹친 props 는 뒤 값이 덮는다. 덮기 전에 기록해 check 가 경고한다.
+      // 다른 어댑터의 덧붙이기(router 의 api 에 bff 가 method 를 더함), 출처 없는 참조 add, 같은 출처의 반복, 어댑터 밖 엔진 단계의 보강은 세지 않는다
+      if (this.adapter && src && existing.src && this.creators.get(k) === this.adapter && (src.file !== existing.src.file || src.line !== existing.src.line)) this.noteDuplicate(kind, id, existing.src, src);
+      Object.assign(existing.props, props); if (src && !existing.src) existing.src = src; return existing;
+    }
     const node = { kind, id, label: label ?? id, props, src };
     this.nodes.set(k, node);
+    if (this.adapter) this.creators.set(k, this.adapter);
     return node;
   }
   // 같은 (from, kind, to)는 한 번만 넣고 그 엣지를 돌려준다. 엣지 키 색인(Map)으로 찾는다: 엣지가 수천이면 배열 전체 훑기가 수천만 번 비교가 된다.
@@ -33,6 +40,14 @@ export class Graph {
     this.edgeIndex.set(k, edge);
     this.edges.push(edge);
     return edge;
+  }
+  noteDuplicate(kind, id, first, again) {
+    const rec = this.duplicateAdds.get(this.adapter) || { count: 0, kinds: {}, samples: [] };
+    rec.count += 1;
+    rec.kinds[kind] = (rec.kinds[kind] || 0) + 1;
+    const at = (s) => `${s.file ?? '?'}${s.line != null ? `:${s.line}` : ''}`;
+    if (rec.samples.length < DUPLICATE_SAMPLES) rec.samples.push({ kind, id, first: at(first), again: at(again) });
+    this.duplicateAdds.set(this.adapter, rec);
   }
   get(kind, id) { return this.nodes.get(this.key(kind, id)) || null; }
   of(kind) { return [...this.nodes.values()].filter((n) => n.kind === kind); }
@@ -59,22 +74,53 @@ export class Graph {
     if (!one) throw new Error('badge text가 비었다');
     this.badges.push({ label, text: one.slice(0, 60), adapter: this.adapter });
   }
-  report(name, status, count, error = null) { this.adapters.push({ name, status, count, error }); }
+  // extra(2.6.0): readingPartial·duplicateAdds 요약. 있을 때만 어댑터 항목에 싣는다(없으면 2.5.1 모양 그대로)
+  report(name, status, count, error = null, extra = null) { this.adapters.push({ name, status, count, error, ...(extra || {}) }); }
   toJSON() {
     return { schemaVersion: 1, adapters: this.adapters, nodes: [...this.nodes.values()], edges: this.edges, issues: this.issues, badges: this.badges };
   }
 }
 
+const DUPLICATE_SAMPLES = 5;
+const READING_SAMPLES = 3;
+const NOTE_MAX = 60;
+// 노드에 적힌 partial 읽기 상태의 키 집합: '<kind>:<id>\t<field>'
+function partialReadings(graph) {
+  const out = new Set();
+  for (const [k, n] of graph.nodes) for (const [field, v] of Object.entries(n.props?.reading || {})) if (v === 'partial') out.add(`${k}\t${field}`);
+  return out;
+}
+// 이 어댑터가 실행 중에 새로 적은 partial 읽기 상태의 요약(2.6.0): { count, fields: { '<kind>.<field>': n }, samples: [{ kind, id, field, note }] }. 없으면 null
+function readingSummary(graph, before) {
+  let count = 0; const fields = {}, samples = [];
+  for (const key of partialReadings(graph)) {
+    if (before.has(key)) continue;
+    const [nk, field] = key.split('\t');
+    const n = graph.nodes.get(nk);
+    count += 1;
+    fields[`${n.kind}.${field}`] = (fields[`${n.kind}.${field}`] || 0) + 1;
+    if (samples.length < READING_SAMPLES) { const note = n.props.readingNotes?.[field]; samples.push({ kind: n.kind, id: n.id, field, ...(note ? { note: [...note].slice(0, NOTE_MAX).join('') } : {}) }); }
+  }
+  return count ? { count, fields, samples } : null;
+}
+
 // 어댑터 실행 래퍼: 실패해도 그래프 생성이 멈추지 않고 failed로 기록된다(빈 표를 "없음"으로 오해하지 않게).
+// 2.6.0: 실행 중 새로 적힌 partial 읽기 상태(readingPartial)와 다시 add 기록(duplicateAdds)을 어댑터 항목에 요약해 check 가 경고한다
 export function runAdapter(graph, name, fn) {
   const before = graph.nodes.size;
+  const partialBefore = partialReadings(graph);
   graph.adapter = name;
+  let status = 'ok', error = null;
   try {
     const partial = fn(graph);
-    graph.report(name, partial ? 'partial' : 'ok', graph.nodes.size - before, partial || null);
+    if (partial) { status = 'partial'; error = partial; }
   } catch (e) {
-    graph.report(name, 'failed', graph.nodes.size - before, String(e.message || e));
+    status = 'failed'; error = String(e.message || e);
   } finally {
     graph.adapter = null;
   }
+  const readingPartial = readingSummary(graph, partialBefore);
+  const dup = graph.duplicateAdds.get(name);
+  const extra = { ...(readingPartial ? { readingPartial } : {}), ...(dup ? { duplicateAdds: structuredClone(dup) } : {}) };
+  graph.report(name, status, graph.nodes.size - before, error, Object.keys(extra).length ? extra : null);
 }
