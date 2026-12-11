@@ -3,6 +3,7 @@ import { combineReading, countReadings, readingOf } from './lib/reading.mjs';
 import { DRIFT_CODES } from './workspace.mjs';
 import { navLinks } from './lib/nav-links.mjs';
 import { configTheme } from './lib/theme.mjs';
+import { apiPathOf } from './lib/literals.mjs';
 const ROADMAP_STATUS = ['완료', '진행', '다음', '대기', '이후'];
 const RANK = { live: 0, partial: 1, mixed: 1, mock: 2, planned: 3, next: 4, static: 5 };
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -100,7 +101,8 @@ function codeViews(g) {
     apis: g.out('screen', s.id, 'calls').map((a) => a.id), tests: testsOf(g, 'screen', s.id), last: s.props.last, src: s.src,
     steps: [], reading: s.props.reading || {},
   }));
-  const apiView = g.of('api').map((a) => ({ path: a.id, method: a.props.method || '?', calls: a.props.calls || [], tests: testsOf(g, 'api', a.id), src: a.src, declared: !!a.src }));
+  // API 뷰(2.6.0): id 는 노드 id("METHOD /api/x" 일 수 있다), path 는 id 에서 메서드를 뗀 경로다. 화면은 method + path 로 그리므로 2.5.1 처럼 id 를 path 에 넣으면 메서드가 두 번 나온다
+  const apiView = g.of('api').map((a) => ({ id: a.id, path: apiPathOf(a.id), method: a.props.method || '?', calls: a.props.calls || [], tests: testsOf(g, 'api', a.id), src: a.src, declared: !!a.src }));
   const fnView = g.of('function').map((f) => ({ name: f.id, usedByApi: g.in('function', f.id, 'invokes').length > 0, tables: g.out('function', f.id, 'touches').map((t) => t.label), tests: testsOf(g, 'function', f.id), migration: f.props.migration || null, src: f.src }));
   const migView = g.of('migration').map((m) => ({ file: m.id, tables: m.props.tables.map(short), functions: m.props.functions.map(short), grants: m.props.grants, rls: m.props.rls, last: m.props.last }));
   const testView = g.of('test').map((t) => ({ file: t.id, label: t.label, kind: t.props.kind, count: t.props.count, gated: t.props.gated, lastRun: t.props.lastRun || null, reading: t.props.reading || {}, readingNotes: t.props.readingNotes || {} }));
@@ -134,7 +136,7 @@ function refResolver(g, specDefs) {
 
 // 장면 하나. ctx는 journeySlice가 만든 조회표·기록 함수 묶음이다
 function deriveStep(ctx, j, st) {
-  const { g, cfg, byPath, apiByPath, decisionBySlug, defNode, resolveRef, fnView, observedApis, issue, screenStep } = ctx;
+  const { g, cfg, byPath, apiById, decisionBySlug, defNode, resolveRef, fnView, observedApis, issue, screenStep } = ctx;
   const actor = st.actor || j.actor;
   const screenNodes = (st.screens || []).map((p) => byPath[p] ? { path: p, source: byPath[p].source, file: byPath[p].file, tests: byPath[p].tests, last: byPath[p].last, mockVia: byPath[p].mockVia, fixedVia: byPath[p].fixedVia } : { path: p, source: 'missing' });
   const apiSet = new Set(st.apis || []);
@@ -145,7 +147,8 @@ function deriveStep(ctx, j, st) {
     issue('journey.api-not-observed', ['warn', '여정 API', message, { code: 'journey.api-not-observed', subject, anchors: cfg.semantic ? [{ file: cfg.semantic }] : [] }]);
   }
   for (const p of st.screens || []) for (const a of byPath[p]?.apis || []) apiSet.add(a);
-  const apiNodes = [...apiSet].map((p) => apiByPath[p] ? { path: p, method: apiByPath[p].method, calls: apiByPath[p].calls, tests: apiByPath[p].tests } : { path: p, method: '?', calls: [], tests: [], missing: true });
+  // apiSet 은 노드 id 다(여정 apis, 화면 calls). 찾기는 id 로, 경로 칸은 메서드를 뗀 경로로(2.6.0)
+  const apiNodes = [...apiSet].map((p) => apiById[p] ? { id: p, path: apiPathOf(p), method: apiById[p].method, calls: apiById[p].calls, tests: apiById[p].tests } : { id: p, path: apiPathOf(p), method: '?', calls: [], tests: [], missing: true });
   const fnNames = [...new Set(apiNodes.flatMap((a) => a.calls.filter((c) => !c.startsWith('auth:'))))];
   const functionNodes = fnNames.map((n) => ({ name: n, tables: fnView.find((f) => f.name === n)?.tables || [], tests: testsOf(g, 'function', n) }));
   const testFiles = [...new Set([...screenNodes.flatMap((x) => x.tests || []), ...apiNodes.flatMap((x) => x.tests || []), ...functionNodes.flatMap((x) => x.tests || [])])];
@@ -179,7 +182,7 @@ function deriveStep(ctx, j, st) {
     ? screenNodes.every((n) => n.source === 'live')
     : apiNodes.length > 0 && apiNodes.every((a) => !a.missing);
   const covered = observed && testFiles.length > 0;
-  const verified = covered && (screenNodes.some((n) => testsPassedFresh(g, 'screen', n.path)) || apiNodes.some((a) => !a.missing && testsPassedFresh(g, 'api', a.path)) || functionNodes.some((f) => testsPassedFresh(g, 'function', f.name)));
+  const verified = covered && (screenNodes.some((n) => testsPassedFresh(g, 'screen', n.path)) || apiNodes.some((a) => !a.missing && testsPassedFresh(g, 'api', a.id)) || functionNodes.some((f) => testsPassedFresh(g, 'function', f.name)));
   const grade = st.status !== 'live' ? null : verified ? 'A' : covered ? 'B' : observed ? 'C' : 'D';
   if (grade === 'D') warnings.push('동작 주장에 관측 근거 없음');
   // 신선도: 장면 확인일보다 화면 파일이 나중에 바뀌었으면 확인 필요
@@ -194,7 +197,7 @@ function deriveStep(ctx, j, st) {
 // 여정 해석. 그래프에 새로 적을 issue(같은 code·subject·message는 한 번만)와 화면에 덧붙일 장면 목록은 돌려주기만 한다
 function journeySlice(g, sem, cfg, captureExists, { screenView, apiView, fnView }, decisions, specDefs) {
   const byPath = Object.fromEntries(screenView.map((s) => [s.path, s]));
-  const apiByPath = Object.fromEntries(apiView.map((a) => [a.path, a]));
+  const apiById = Object.fromEntries(apiView.map((a) => [a.id, a]));
   const decisionBySlug = Object.fromEntries(decisions.map((d) => [d.id, d]));
   const seenIssue = new Set(g.issues.map((i) => `${i.code}|${i.subject?.id}|${i.message}`));
   const issues = [], screenSteps = [];
@@ -202,7 +205,7 @@ function journeySlice(g, sem, cfg, captureExists, { screenView, apiView, fnView 
   const screenStep = (path, step) => screenSteps.push([path, step]);
   // 관측한 화면 호출(calls 엣지). 고아 API와 journey.api-not-observed는 이것만 센다
   const observedApis = new Set(screenView.flatMap((s) => s.apis));
-  const ctx = { g, cfg, captureExists, byPath, apiByPath, decisionBySlug, ...refResolver(g, specDefs), fnView, observedApis, issue, screenStep };
+  const ctx = { g, cfg, captureExists, byPath, apiById, decisionBySlug, ...refResolver(g, specDefs), fnView, observedApis, issue, screenStep };
   const journeys = (sem.journeys || []).map((j) => {
     const steps = j.steps.map((st) => deriveStep(ctx, j, st));
     const sts = steps.map((s) => s.status);
@@ -218,7 +221,7 @@ function orphanSlice(g, { screenView, apiView, fnView, testView }, journeys, obs
   const inJourney = new Set(journeys.flatMap((j) => j.steps.flatMap((s) => s.screens || [])));
   const orphans = {
     screens: screenView.filter((s) => !inJourney.has(s.path)).map((s) => s.path),
-    apis: apiView.filter((a) => !observedApis.has(a.path)).map((a) => a.path),
+    apis: apiView.filter((a) => !observedApis.has(a.id)).map((a) => a.id),
     functions: fnView.filter((f) => !f.usedByApi).map((f) => f.name),
     tests: testView.filter((t) => !g.out('test', t.file, 'covers').length).map((t) => t.label),
   };

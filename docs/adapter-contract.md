@@ -107,7 +107,7 @@ g.issue('warn', '작업 문서', '완료 작업에 닫히지 않은 잔여 질�
 | kind | id | 만드는 어댑터 |
 |---|---|---|
 | screen | 라우트 경로 | router |
-| api | 경로(`/api/x`, `:id` 허용) | router(호출 측), bff(선언 측) |
+| api | 경로(`/api/x`, `:id` 허용). 같은 경로가 다른 메서드로 다시 나오면 둘째부터 `METHOD 경로`(`GET /api/x`). 파생 뷰(`apis[]`, 단계 `apiNodes[]`)는 이 id 를 `id`에, 메서드를 뗀 경로를 `path`에 싣는다(2.6.0) | router(호출 측), bff(선언 측) |
 | function | DB 함수 짧은 이름 | bff, migrations |
 | table | `schema.table` | migrations |
 | migration | 파일명 | migrations |
@@ -257,7 +257,7 @@ g.issue('warn', '작업 문서', '완료 작업에 닫히지 않은 잔여 질�
 | kind | id | 만드는 어댑터 |
 |---|---|---|
 | screen | 라우트 경로 | router |
-| api | 경로(`/api/x`, `:id` 허용) | router(호출 측), bff(선언 측) |
+| api | 경로(`/api/x`, `:id` 허용). 같은 경로가 다른 메서드로 다시 나오면 둘째부터 `METHOD 경로`(`GET /api/x`). 파생 뷰(`apis[]`, 단계 `apiNodes[]`)는 이 id 를 `id`에, 메서드를 뗀 경로를 `path`에 싣는다(2.6.0) | router(호출 측), bff(선언 측) |
 | function | DB 함수 짧은 이름 | bff, migrations |
 | table | `schema.table` | migrations |
 | migration | 파일명 | migrations |
