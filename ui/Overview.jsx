@@ -3,7 +3,7 @@ import React from 'react';
 import { Panel, Icons } from './components/primitives.jsx';
 import { FeatureMap } from './components/FeatureMap.jsx';
 import { TopBar, Ticker, MilestonePanel, ProgressPanel, ChangesPanel, FeatureTrendPanel, SignalsPanel, CapturePanel, FeatureTablePanel } from './components/panels.jsx';
-import { hm, sum } from './lib/format.js';
+import { hm, sum, outsideScreens, progressNote } from './lib/format.js';
 import { mapJourneys } from './lib/fit.js';
 import { readLastVisit } from './lib/visit.js';
 import { readingText, whyText, unsure } from './lib/reading.js';
@@ -35,7 +35,7 @@ export function tickerItems(d) {
     { label: '자동 커밋', value: d.activity.bots },
     { label: '제품 코드 변경', value: d.activity.runtime },
     ...(product ? [
-      { label: '실데이터 화면', value: `${c.screensLive}/${c.screens}` },
+      { label: '실데이터 화면', value: `${c.screensLive}/${c.screens}`, ...(outsideScreens(c) ? { extra: `여정 밖 ${outsideScreens(c)}` } : {}) },
       { label: 'API', value: c.apis }, { label: 'DB 함수', value: c.functions },
     ] : []),
     readItem('자동 검사', c.tests, 'tests', c.reading),
@@ -61,7 +61,7 @@ export function Overview({ data: d, captureBase, current = 0 }) {
   const slots = overviewSlots(d);
   const panel = {
     ms: () => <MilestonePanel roadmapItems={d.roadmapItems} milestones={d.milestones} currentMilestone={d.currentMilestone} generatedAt={d.generatedAt} tasksRunning={d.counts.tasksRunning} at={at} />,
-    progress: () => <ProgressPanel steps={d.counts.steps} journeysLive={d.counts.journeysLive} journeysTotal={d.counts.journeys} milestone={cur} at={at} />,
+    progress: () => <ProgressPanel steps={d.counts.steps} journeysLive={d.counts.journeysLive} journeysTotal={d.counts.journeys} milestone={cur} at={at} note={progressNote(d.counts)} />,
     changes: () => <ChangesPanel changes={d.changes} activity={d.activity} generatedAt={d.generatedAt} lastVisit={lastVisit} at={at} />,
     map: () => (
       <Panel icon={Icons.map} title="기능 지도" sub={`기능 ${d.counts.journeys} · 단계 ${sum(Object.values(d.counts.steps))}`} at={at} budget="matrix">

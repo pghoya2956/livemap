@@ -512,7 +512,8 @@ export function overviewSlice(d, opts = {}) {
       // 저장소 어긋남(2.2.0): 워크스페이스 상위에서만. R1~R4 항목 수 하나만 싣는다(저장소 경로는 개요 식별자 예산 밖)
       ...(ws ? { reposDrift: ws.drift } : {}),
     },
-    counts: { stepsLive: d.summary.stepsLive, stepsTotal: d.summary.stepsTotal, screensLive: d.summary.liveRoutes, screensFixed: d.summary.fixedRoutes, screens: d.summary.routes, apis: d.summary.apis, functions: d.summary.dbFunctions, tests: d.summary.tests, pnDone: d.summary.pnDone, pnTotal: d.summary.pnDone + d.summary.pnOpen, oq: d.summary.oq, openQuestions: d.summary.openQuestions, decisions: d.decisions.filter((x) => x.status === 'current').length, proposed: d.decisions.filter((x) => x.status === 'proposed').length, grades: d.summary.grades,
+    // screensInJourney(2.6.0): 여정 단계가 가리키는 화면 수(data.json coverage.screens.inJourney). 진척은 여정에 적은 단계만 세므로 화면이 screens - screensInJourney 로 여정 밖 화면 수를 보인다
+    counts: { stepsLive: d.summary.stepsLive, stepsTotal: d.summary.stepsTotal, screensLive: d.summary.liveRoutes, screensFixed: d.summary.fixedRoutes, screens: d.summary.routes, screensInJourney: d.coverage?.screens?.inJourney ?? d.summary.routes, apis: d.summary.apis, functions: d.summary.dbFunctions, tests: d.summary.tests, pnDone: d.summary.pnDone, pnTotal: d.summary.pnDone + d.summary.pnOpen, oq: d.summary.oq, openQuestions: d.summary.openQuestions, decisions: d.decisions.filter((x) => x.status === 'current').length, proposed: d.decisions.filter((x) => x.status === 'proposed').length, grades: d.summary.grades,
       steps: stepCounts, journeys: nJourneys, journeysLive: d.semantic.journeys.filter((j) => j.status === 'live').length, tasksRunning: d.tasks.filter((t) => t.status === '진행').length,
       // 개요 수치의 읽기 상태(값만, 경로·파일명 없음). 등급은 검사 결과 최신 여부와 화면→API 연결에 기댄다
       reading: {
@@ -587,7 +588,9 @@ function workOverview(d, repoOf) {
 export function summaryLine(d) {
   const s = d.summary;
   const next = (d.roadmap || []).find((m) => m.status === '진행')?.title || (d.roadmap || []).find((m) => m.status === '다음')?.title || d.ledger.running[0]?.work || d.ledger.waiting.find((w) => !w.done && /대기/.test(w.state || ''))?.work || '';
-  const parts = [`장면 ${s.stepsLive}/${s.stepsTotal} 동작`, `화면 ${s.liveRoutes}/${s.routes} 실데이터`, ...(s.fixedRoutes ? [`하드코딩 표시 ${s.fixedRoutes}`] : []), `14일 커밋 ${s.commits}`];
+  // 여정 밖 화면(2.6.0): 장면 수는 여정에 적은 단계만 센다. 여정에 없는 화면이 있으면 화면 뒤에 그 수를 붙여 진척의 범위를 알린다. 0이면 2.5.1 줄 그대로다
+  const outside = d.coverage?.screens ? d.coverage.screens.total - d.coverage.screens.inJourney : 0;
+  const parts = [`장면 ${s.stepsLive}/${s.stepsTotal} 동작`, `화면 ${s.liveRoutes}/${s.routes} 실데이터`, ...(outside > 0 ? [`여정 밖 화면 ${outside}`] : []), ...(s.fixedRoutes ? [`하드코딩 표시 ${s.fixedRoutes}`] : []), `14일 커밋 ${s.commits}`];
   if (d.deploy && d.deploy.behindRuntime > 0) parts.push(`미배포 ${d.deploy.behindRuntime}`);
   if (s.warnings) parts.push(`경고 ${s.warnings}`);
   // 어댑터가 얹은 조각(프로젝트 빚·대장 수치 등). 화면 어휘는 어댑터가 정한다

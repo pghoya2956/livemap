@@ -588,6 +588,7 @@ a.row:hover .tt,button.row:hover .tt{color:var(--ink-hi)}
 .stepmark{display:inline-block;flex:none;vertical-align:middle}
 .gauge .cap-html{margin-top:-30px;text-align:center;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:132px}
 .gline{margin-top:6px;font-size:12px;color:var(--muted)}
+.gline.gscope{margin-top:2px}
 .gauge .gw{position:relative;height:122px}
 .gauge .gw svg{display:block}
 .gauge .cap-html{position:absolute;left:0;top:108px;margin:0;width:132px;height:14px;line-height:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

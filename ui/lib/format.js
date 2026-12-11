@@ -46,3 +46,8 @@ export const journeyColor = (j) => STATUS[j.status === 'partial' ? 'live' : j.st
 export const journeyMark = (j) => (j.status === 'partial' ? 'partial' : j.status);
 /** 하위 화면 시각 표기(1.0.1 kst): "09. 17. 02:29", withTime이 거짓이면 "09. 17." */
 export const kst = (iso, withTime = true) => (iso ? new Date(iso).toLocaleString('ko-KR', { timeZone: TZ, month: '2-digit', day: '2-digit', ...(withTime ? { hour: '2-digit', minute: '2-digit', hour12: false } : {}) }) : '');
+
+/** 여정 밖 화면 수(2.6.0). 개요 counts 의 화면 수에서 여정 단계가 가리키는 화면 수를 뺀다. 2.5.1 개요(screensInJourney 없음)는 0 */
+export const outsideScreens = (c) => (Number.isFinite(c?.screensInJourney) && Number.isFinite(c?.screens) ? Math.max(0, c.screens - c.screensInJourney) : 0);
+/** 진척 패널의 범위 줄(2.6.0): 진척 계기는 여정에 적은 단계만 센다. 여정 밖 화면이 있으면 그 수를 한 줄로(계기 글자 「여정 단계 중 동작」이 범위를 말한다), 없으면 null */
+export const progressNote = (c) => { const n = outsideScreens(c); return n ? `여정 밖 화면 ${n}` : null; };

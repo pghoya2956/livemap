@@ -59,6 +59,8 @@ export type ReadingState = 'observed' | 'rule' | 'judged' | 'partial' | 'stale' 
 export interface CountsReading { plans: ReadingState; openQuestions: ReadingState; tests: ReadingState; grades: ReadingState }
 export interface Counts extends Record<string, unknown> {
   screensLive: number; screens: number; apis: number; functions: number; tests: number; decisions: number;
+  /** 2.6.0 여정 단계가 가리키는 화면 수(data.json coverage.screens.inJourney). screens 에서 빼면 여정 밖 화면 수다. 없으면 2.5.1 생성물이라 화면은 여정 밖 화면을 보이지 않는다. */
+  screensInJourney?: number;
   /** 1.1.1 작업 표 행 수 합(2.0.0 삭제 후보). 화면은 openQuestions가 있으면 그것을 쓴다. */
   oq: number;
   /** 1.2.0 답이 없는 잔여 질문 수(DEC-12) */

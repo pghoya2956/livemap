@@ -156,12 +156,13 @@ export function MilestonePanel({ roadmapItems, milestones, currentMilestone, gen
 }
 
 /** 진척 계기. 범위는 현재 마일스톤 단계 → 마일스톤 계획 항목 → 전체 단계. */
-export function ProgressPanel({ steps, journeysLive, journeysTotal, milestone, at }) {
+// note(2.6.0): 진척은 여정에 적은 단계만 센다. 여정 밖 화면이 있으면 progressNote 가 만든 한 줄을 계기 옆 맨 아래에 더 보인다
+export function ProgressPanel({ steps, journeysLive, journeysTotal, milestone, at, note = null }) {
   const total = sum(STATUS_ORDER.map((k) => steps[k]));
   let value, den, caption, scope = 'all';
   if (milestone && milestone.steps.total) { value = milestone.steps.live; den = milestone.steps.total; caption = [milestone.title, ' 동작 단계']; scope = 'ms'; }
   else if (milestone && milestone.plans.total) { value = milestone.plans.done; den = milestone.plans.total; caption = [milestone.title, ' 계획 항목']; scope = 'ms'; }
-  else { value = steps.live; den = total; caption = [null, total ? '전체 동작 단계' : '단계 없음']; }
+  else { value = steps.live; den = total; caption = [null, total ? '여정 단계 중 동작' : '단계 없음']; }
   const pct = den ? Math.round((value / den) * 100) : 0;
   const shown = STATUS_ORDER.filter((k) => steps[k]);
   return (
@@ -175,6 +176,7 @@ export function ProgressPanel({ steps, journeysLive, journeysTotal, milestone, a
           </div>
           <div className="seg">{shown.map((k) => <span key={k} style={{ flex: steps[k], background: STATUS[k].color }} />)}</div>
           <div className="gline">{scope === 'ms' ? `전체 동작 ${steps.live}/${total} · 완성 기능 ${journeysLive}/${journeysTotal}` : `실제 데이터로 동작 ${steps.live} · 화면만 ${steps.mock} · 스펙 전 ${steps.next}`}</div>
+          {note && <div className="gline gscope">{note}</div>}
         </div>
       </div>
     </Panel>
