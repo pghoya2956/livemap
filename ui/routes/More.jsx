@@ -7,6 +7,7 @@ import React from 'react';
 import { Screen, Card, Table, Empty, StatusChip, kst } from './common.jsx';
 import { Proj, Chip, Tag } from '../components/primitives.jsx';
 import { MORE_TABS } from '../lib/route.js';
+import { adapterWord } from '../lib/format.js';
 import { isNewer, readLastVisit } from '../lib/visit.js';
 import { readingText, whyText, unsure, issuesByTask, READING_WORD, READING_ORDER, FIELD_WORD, RESOLUTION_WORD } from '../lib/reading.js';
 import { repoLabel, repoPath, boardHref, BUILD_WORD, CONFIG_WORD, DRIFT_WORD } from '../lib/repos.js';
@@ -489,7 +490,7 @@ function AboutTab({ ov, data }) {
       {data.issues?.length > 0 && <IssueGroups issues={data.issues} />}
 
       <Card title="자료 출처 상태">
-        <p className="src mm-wrap">{(data.adapters || []).map((a) => `${a.name}: ${a.status === 'ok' ? '정상' : '실패'}`).join(' · ')}</p>
+        <p className="src mm-wrap">{(data.adapters || []).map((a) => `${a.name}: ${adapterWord(a.status)}`).join(' · ')}</p>
       </Card>
 
       <Card className="mm-prose">

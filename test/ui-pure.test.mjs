@@ -7,7 +7,7 @@ import { mkdtempSync, cpSync, copyFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { freshness, waitDays, hm, mdKo, kst, hostOf } from '../ui/lib/format.js';
+import { freshness, waitDays, hm, mdKo, kst, hostOf, adapterWord } from '../ui/lib/format.js';
 import { fitCount, mapJourneys } from '../ui/lib/fit.js';
 import { isNewer } from '../ui/lib/visit.js';
 import { parseRoute, archHash, NAV, MORE_TABS } from '../ui/lib/route.js';
@@ -1056,4 +1056,11 @@ test('빈 축 SC-3 noteTail: 엔진과 같은 끝 문장 규칙으로 앞을 더
   assert.equal(noteTail('…가나다라마바 사아자차카타파하', 10), '…사아자차카타파하');
   // 문장 끝도 공백도 없으면 끝 max자 그대로
   assert.equal(noteTail('가나다라마바사아자차카타파하', 5), '…차카타파하');
+});
+
+test('자료 출처 상태: partial 어댑터는 「실패」가 아니라 「일부만 읽음」으로 적는다(2.6.1)', () => {
+  assert.equal(adapterWord('ok'), '정상');
+  assert.equal(adapterWord('partial'), '일부만 읽음');
+  assert.equal(adapterWord('fail'), '실패');
+  assert.equal(adapterWord(undefined), '실패');
 });
